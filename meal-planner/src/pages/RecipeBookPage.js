@@ -4,7 +4,7 @@ import { supabase } from '../lib/supabase';
 import { RecipeCard } from '../components/RecipeCard';
 import { RecipeModal } from '../components/RecipeModal';
 
-const CUISINES = ['All', 'American', 'Mexican', 'Italian', 'Asian', 'Indian', 'Mediterranean', 'French', 'Greek', 'Other'];
+const CUISINES = ['All Cuisines', 'American', 'Mexican', 'Italian', 'Asian', 'Indian', 'Mediterranean', 'French', 'Greek', 'Other'];
 const SORTS = [
   { label: 'Newest', value: 'newest' },
   { label: 'Top Rated', value: 'top-rated' },
@@ -56,7 +56,7 @@ export function RecipeBookPage({ refreshTrigger, showToast, onAddToPlan, isLogge
   const [wishlist, setWishlist] = useState(new Set());
   const [loading, setLoading] = useState(true);
   const [query, setQuery] = useState('');
-  const [cuisineFilter, setCuisineFilter] = useState('All');
+  const [cuisineFilter, setCuisineFilter] = useState('All Cuisines');
   const [selectedRecipe, setSelectedRecipe] = useState(null);
   const [aiResults, setAiResults] = useState(null);
   const [aiLoading, setAiLoading] = useState(false);
@@ -173,7 +173,7 @@ export function RecipeBookPage({ refreshTrigger, showToast, onAddToPlan, isLogge
       r.description?.toLowerCase().includes(query.toLowerCase())
     );
   }
-  if (cuisineFilter !== 'All') filtered = filtered.filter(r => r.cuisine === cuisineFilter);
+  if (cuisineFilter !== 'All Cuisines') filtered = filtered.filter(r => r.cuisine === cuisineFilter);
   if (pantryFilter) filtered = filtered.filter(r => hasAllIngredients(r));
   if (proteinFilter !== 'all') {
     const pt = PROTEIN_TYPES.find(p => p.value === proteinFilter);
