@@ -22,7 +22,7 @@ function escapeHtml(str) {
     .replace(/"/g, '&quot;');
 }
 
-async function openRecipeCard(recipe, servings, scale) {
+async function openRecipeCard(recipe, servings, scale, isLoggedIn) {
   const totalTime = (recipe.prep_time || 0) + (recipe.cook_time || 0);
 
   // Build scaled ingredients list
@@ -248,6 +248,25 @@ async function openRecipeCard(recipe, servings, scale) {
       line-height: 1.1;
     }
 
+    /* Interactive checkboxes (logged-in) */
+    .grocery-items.interactive li {
+      cursor: pointer;
+      border-radius: 4px;
+      padding: 2px 4px;
+      margin: 0 -4px;
+      transition: background 0.1s;
+    }
+    .grocery-items.interactive li:hover { background: rgba(0,0,0,0.04); }
+    .grocery-items.interactive li::before { content: none; }
+    .grocery-items.interactive .cb {
+      flex-shrink: 0;
+      font-size: 1rem;
+      line-height: 1.1;
+      color: var(--ink-faint);
+      transition: color 0.15s;
+      user-select: none;
+    }
+
     /* ── Print ── */
     @media print {
       body { padding: 16px; background: white; }
@@ -335,16 +354,39 @@ async function openRecipeCard(recipe, servings, scale) {
   ${hasGrocery ? `<!-- Grocery List -->
   <div class="grocery-section">
     <h2 class="grocery-title">Grocery List</h2>
+    ${isLoggedIn ? `<p style="font-size:0.78rem;color:var(--ink-faint);margin-bottom:16px;margin-top:-8px;">Tap an item to mark off what you already have.</p>` : ''}
     <div class="grocery-grid">
       ${allGroceryCats.map(cat => `<div>
         <div class="grocery-cat-title">${escapeHtml(cat)}</div>
-        <ul class="grocery-items">
-          ${groceryMap[cat].map(item => `<li>${escapeHtml(item)}</li>`).join('\n          ')}
+        <ul class="grocery-items${isLoggedIn ? ' interactive' : ''}">
+          ${groceryMap[cat].map(item => isLoggedIn
+            ? `<li onclick="toggle(this)"><span class="cb">☐</span><span class="item-text">${escapeHtml(item)}</span></li>`
+            : `<li>${escapeHtml(item)}</li>`
+          ).join('\n          ')}
         </ul>
       </div>`).join('\n      ')}
     </div>
   </div>` : ''}
 
+  ${isLoggedIn ? `<script>
+function toggle(el) {
+  var on = el.dataset.on === '1';
+  el.dataset.on = on ? '0' : '1';
+  var cb = el.querySelector('.cb');
+  var txt = el.querySelector('.item-text');
+  if (!on) {
+    cb.textContent = '✗';
+    cb.style.color = '#C0533A';
+    txt.style.textDecoration = 'line-through';
+    txt.style.opacity = '0.45';
+  } else {
+    cb.textContent = '☐';
+    cb.style.color = '';
+    txt.style.textDecoration = '';
+    txt.style.opacity = '';
+  }
+}
+</script>` : ''}
 </body>
 </html>`;
 
@@ -382,7 +424,7 @@ export function RecipeModal({ recipe, onClose, onSaved, showToast, isLoggedIn: i
   async function handleRecipeCard() {
     setGeneratingCard(true);
     try {
-      await openRecipeCard(recipe, servings, scale);
+      await openRecipeCard(recipe, servings, scale, isLoggedIn);
     } catch (e) {
       showToast('Could not open recipe card.', 'error');
     }

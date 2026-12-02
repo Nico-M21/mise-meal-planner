@@ -6,6 +6,12 @@ import { RecipeModal } from '../components/RecipeModal';
 
 const CUISINES = ['All', 'American', 'Mexican', 'Italian', 'Asian', 'Thai', 'Chinese', 'Japanese', 'Indian', 'Mediterranean', 'French', 'Greek', 'Other'];
 const COOK_TIMES = [{ label: 'Any time', value: '' }, { label: 'Under 30 min', value: 30 }, { label: 'Under 45 min', value: 45 }, { label: 'Under 60 min', value: 60 }, { label: 'Over 60 min', value: 61 }];
+const SORTS = [
+  { label: 'Newest', value: 'newest' },
+  { label: 'Top Rated', value: 'top-rated' },
+  { label: 'A–Z', value: 'a-z' },
+  { label: 'Quickest', value: 'quickest' },
+];
 
 async function aiSearch(query, recipes) {
   const response = await fetch('/api/claude', {
@@ -38,6 +44,7 @@ export function RecipeBookPage({ refreshTrigger, showToast, onAddToPlan, isLogge
   const [selectedRecipe, setSelectedRecipe] = useState(null);
   const [aiResults, setAiResults] = useState(null);
   const [aiLoading, setAiLoading] = useState(false);
+  const [sortBy, setSortBy] = useState('newest');
 
   useEffect(() => { fetchRecipes(); fetchWishlist(); }, [refreshTrigger]);
 
@@ -111,6 +118,18 @@ export function RecipeBookPage({ refreshTrigger, showToast, onAddToPlan, isLogge
     else filtered = filtered.filter(r => ((r.prep_time || 0) + (r.cook_time || 0)) <= max);
   }
 
+  if (sortBy === 'top-rated') {
+    filtered = [...filtered].sort((a, b) => (b.rating || 0) - (a.rating || 0));
+  } else if (sortBy === 'a-z') {
+    filtered = [...filtered].sort((a, b) => a.title.localeCompare(b.title));
+  } else if (sortBy === 'quickest') {
+    filtered = [...filtered].sort((a, b) => {
+      const tA = (a.prep_time || 0) + (a.cook_time || 0);
+      const tB = (b.prep_time || 0) + (b.cook_time || 0);
+      return tA - tB;
+    });
+  }
+
   return (
     <div>
       <div className="page-header">
@@ -153,6 +172,9 @@ export function RecipeBookPage({ refreshTrigger, showToast, onAddToPlan, isLogge
         </select>
         <select className="input" value={cookTimeFilter} onChange={e => setCookTimeFilter(e.target.value)} style={{ width: 'auto' }}>
           {COOK_TIMES.map(t => <option key={t.label} value={t.value}>{t.label}</option>)}
+        </select>
+        <select className="input" value={sortBy} onChange={e => setSortBy(e.target.value)} style={{ width: 'auto' }}>
+          {SORTS.map(s => <option key={s.value} value={s.value}>{s.label}</option>)}
         </select>
       </div>
 
