@@ -23,25 +23,15 @@ function escapeHtml(str) {
 }
 
 async function openRecipeCard(recipe, servings, scale) {
-  // Fetch pantry staples to exclude from grocery list
-  let pantryNames = new Set();
-  try {
-    const { data } = await supabase.from('pantry_staples').select('name');
-    if (data) data.forEach(s => pantryNames.add(s.name.toLowerCase()));
-  } catch (e) {
-    // If fetch fails, proceed without pantry exclusions
-  }
-
   const totalTime = (recipe.prep_time || 0) + (recipe.cook_time || 0);
 
   // Build scaled ingredients list
   const ingredients = (recipe.ingredients || []);
 
-  // Build grocery list: group by category, exclude pantry staples
+  // Build grocery list: group by category, all ingredients included
   const groceryMap = {};
   ingredients.forEach(ing => {
     if (!ing.name) return;
-    if (pantryNames.has(ing.name.toLowerCase())) return;
     const cat = ing.category || 'Other';
     if (!groceryMap[cat]) groceryMap[cat] = [];
     const scaledAmt = scaleAmount(ing.amount, scale);
@@ -258,13 +248,6 @@ async function openRecipeCard(recipe, servings, scale) {
       line-height: 1.1;
     }
 
-    .pantry-note {
-      font-size: 0.75rem;
-      color: var(--ink-faint);
-      margin-top: 16px;
-      font-style: italic;
-    }
-
     /* ── Print ── */
     @media print {
       body { padding: 16px; background: white; }
@@ -360,7 +343,6 @@ async function openRecipeCard(recipe, servings, scale) {
         </ul>
       </div>`).join('\n      ')}
     </div>
-    ${pantryNames.size > 0 ? '<p class="pantry-note">Pantry staples already in your pantry are excluded from this list.</p>' : ''}
   </div>` : ''}
 
 </body>
@@ -373,7 +355,8 @@ async function openRecipeCard(recipe, servings, scale) {
   }
 }
 
-export function RecipeModal({ recipe, onClose, onSaved, showToast }) {
+export function RecipeModal({ recipe, onClose, onSaved, showToast, isLoggedIn: isLoggedInProp }) {
+  const isLoggedIn = isLoggedInProp ?? (localStorage.getItem('mp_auth') === 'true');
   const [servings, setServings] = useState(recipe?.servings || 2);
   const [editing, setEditing] = useState(false);
   const [draft, setDraft] = useState(null);
@@ -577,9 +560,11 @@ export function RecipeModal({ recipe, onClose, onSaved, showToast }) {
               title="Open recipe card in new tab">
               <FileText size={13} /> {generatingCard ? 'Loading…' : 'Recipe Card'}
             </button>
-            <button className="btn btn-secondary btn-sm" onClick={startEdit}>
-              <Pencil size={13} /> Edit
-            </button>
+            {isLoggedIn && (
+              <button className="btn btn-secondary btn-sm" onClick={startEdit}>
+                <Pencil size={13} /> Edit
+              </button>
+            )}
             <button className="btn btn-ghost" onClick={onClose}><X size={18} /></button>
           </div>
         </div>
