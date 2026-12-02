@@ -27,9 +27,11 @@ export function RecipeCard({ recipe, onRate, onDelete, onView, onWishlist, onAdd
               <CalendarPlus size={14} />
             </button>
           )}
-          <button className="btn btn-ghost btn-sm" onClick={() => onDelete(recipe.id)} title="Delete" style={{ color: '#C0392B' }}>
-            <Trash2 size={14} />
-          </button>
+          {onDelete && (
+            <button className="btn btn-ghost btn-sm" onClick={() => onDelete(recipe.id)} title="Delete" style={{ color: '#C0392B' }}>
+              <Trash2 size={14} />
+            </button>
+          )}
         </div>
       </div>
 

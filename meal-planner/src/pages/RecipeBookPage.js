@@ -12,7 +12,7 @@ async function aiSearch(query, recipes) {
     method: 'POST',
     headers: { 'Content-Type': 'application/json' },
     body: JSON.stringify({
-      model: 'claude-sonnet-4-5',
+      model: 'claude-sonnet-4-6',
       max_tokens: 1000,
       system: `You are a recipe search assistant. Given a natural language query and a list of saved recipes, return a JSON array of recipe IDs that best match the query. Only return IDs from the provided list. If none match well, return an empty array. Return ONLY a valid JSON array of strings, no markdown, no explanation.`,
       messages: [{ role: 'user', content: `Query: "${query}"\n\nRecipes:\n${JSON.stringify(recipes.map(r => ({ id: r.id, title: r.title, description: r.description, cuisine: r.cuisine, cook_time: r.cook_time, tags: r.tags, ingredients: (r.ingredients || []).slice(0, 5).map(i => i.name) })))}` }],
@@ -28,7 +28,7 @@ async function aiSearch(query, recipes) {
   }
 }
 
-export function RecipeBookPage({ refreshTrigger, showToast, onAddToPlan }) {
+export function RecipeBookPage({ refreshTrigger, showToast, onAddToPlan, isLoggedIn }) {
   const [recipes, setRecipes] = useState([]);
   const [wishlist, setWishlist] = useState(new Set());
   const [loading, setLoading] = useState(true);
@@ -168,7 +168,7 @@ export function RecipeBookPage({ refreshTrigger, showToast, onAddToPlan }) {
           {filtered.map(r => (
             <RecipeCard key={r.id} recipe={r}
               onRate={handleRate}
-              onDelete={handleDelete}
+              onDelete={isLoggedIn ? handleDelete : null}
               onView={setSelectedRecipe}
               onWishlist={handleWishlist}
               onAddToPlan={onAddToPlan}
@@ -179,14 +179,15 @@ export function RecipeBookPage({ refreshTrigger, showToast, onAddToPlan }) {
       )}
 
       {selectedRecipe && <RecipeModal
-  recipe={selectedRecipe}
-  onClose={() => setSelectedRecipe(null)}
-  showToast={showToast}
-  onSaved={(updated) => {
-    setRecipes(prev => prev.map(r => r.id === updated.id ? updated : r));
-    setSelectedRecipe(updated);
-  }}
-/>}
+        recipe={selectedRecipe}
+        onClose={() => setSelectedRecipe(null)}
+        showToast={showToast}
+        isLoggedIn={isLoggedIn}
+        onSaved={(updated) => {
+          setRecipes(prev => prev.map(r => r.id === updated.id ? updated : r));
+          setSelectedRecipe(updated);
+        }}
+      />}
     </div>
   );
 }
