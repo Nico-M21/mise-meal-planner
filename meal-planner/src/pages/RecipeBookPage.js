@@ -5,7 +5,7 @@ import { RecipeCard } from '../components/RecipeCard';
 import { RecipeModal } from '../components/RecipeModal';
 
 const CUISINES = ['All', 'American', 'Mexican', 'Italian', 'Asian', 'Thai', 'Chinese', 'Japanese', 'Indian', 'Mediterranean', 'French', 'Greek', 'Other'];
-const COOK_TIMES = [{ label: 'Any time', value: '' }, { label: 'Under 30 min', value: 30 }, { label: 'Under 45 min', value: 45 }, { label: 'Under 60 min', value: 60 }, { label: 'Over 60 min', value: 61 }];
+const COOK_TIMES = [{ label: 'Under 30 min', value: 30 }, { label: 'Under 45 min', value: 45 }, { label: 'Under 60 min', value: 60 }, { label: 'Over 60 min', value: 61 }];
 const SORTS = [
   { label: 'Newest', value: 'newest' },
   { label: 'Top Rated', value: 'top-rated' },
@@ -171,6 +171,7 @@ export function RecipeBookPage({ refreshTrigger, showToast, onAddToPlan, isLogge
           {CUISINES.map(c => <option key={c}>{c}</option>)}
         </select>
         <select className="input" value={cookTimeFilter} onChange={e => setCookTimeFilter(e.target.value)} style={{ width: 'auto' }}>
+          <option value=''>Cook time</option>
           {COOK_TIMES.map(t => <option key={t.label} value={t.value}>{t.label}</option>)}
         </select>
         <select className="input" value={sortBy} onChange={e => setSortBy(e.target.value)} style={{ width: 'auto' }}>
