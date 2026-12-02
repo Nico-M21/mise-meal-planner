@@ -536,7 +536,7 @@ export function RecipeModal({ recipe, onClose, onSaved, showToast, isLoggedIn: i
             </div>
             <div style={{ display: 'flex', flexDirection: 'column', gap: 6 }}>
               {draft.ingredients.map((ing, i) => (
-                <div key={i} style={{ display: 'grid', gridTemplateColumns: '90px 90px 1fr 110px 28px', gap: 6, alignItems: 'center' }}>
+                <div key={i} className="ingredient-row" style={{ display: 'grid', gridTemplateColumns: '90px 90px 1fr 110px 28px', gap: 6, alignItems: 'center' }}>
                   <input className="input" placeholder="1.5" value={ing.amount} onChange={e => updateIngredient(i, 'amount', e.target.value)} style={{ fontSize: '0.85rem' }} />
                   <input className="input" placeholder="cup" value={ing.unit} onChange={e => updateIngredient(i, 'unit', e.target.value)} style={{ fontSize: '0.85rem' }} />
                   <input className="input" placeholder="ingredient" value={ing.name} onChange={e => updateIngredient(i, 'name', e.target.value)} style={{ fontSize: '0.85rem' }} />
@@ -597,7 +597,7 @@ export function RecipeModal({ recipe, onClose, onSaved, showToast, isLoggedIn: i
               {totalTime > 0 && <span style={{ fontSize: '0.82rem', color: 'var(--ink-faint)' }}>Total: {totalTime}m</span>}
             </div>
           </div>
-          <div style={{ display: 'flex', gap: 4 }}>
+          <div className="modal-actions" style={{ display: 'flex', gap: 4 }}>
             <button className="btn btn-secondary btn-sm" onClick={handleRecipeCard} disabled={generatingCard}
               title="Open recipe card in new tab">
               <FileText size={13} /> {generatingCard ? 'Loading…' : 'Recipe Card'}
@@ -634,7 +634,7 @@ export function RecipeModal({ recipe, onClose, onSaved, showToast, isLoggedIn: i
           )}
         </div>
 
-        <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 24 }}>
+        <div className="recipe-view-grid" style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 24 }}>
           <div>
             <h4 style={{ fontFamily: 'Playfair Display, serif', marginBottom: 12 }}>Ingredients</h4>
             <ul style={{ listStyle: 'none', display: 'flex', flexDirection: 'column', gap: 7 }}>

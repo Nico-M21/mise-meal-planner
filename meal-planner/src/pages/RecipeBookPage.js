@@ -230,36 +230,40 @@ export function RecipeBookPage({ refreshTrigger, showToast, onAddToPlan, isLogge
         )}
       </div>
 
-      <div style={{ display: 'flex', gap: 10, marginBottom: 24, flexWrap: 'wrap', alignItems: 'center' }}>
-        <select className="input" value={cuisineFilter} onChange={e => setCuisineFilter(e.target.value)} style={{ width: 'auto' }}>
-          {CUISINES.map(c => <option key={c}>{c}</option>)}
-        </select>
-        <select className="input" value={proteinFilter} onChange={e => setProteinFilter(e.target.value)} style={{ width: 'auto' }}>
-          {PROTEIN_TYPES.map(p => <option key={p.value} value={p.value}>{p.label}</option>)}
-        </select>
-        <button
-          onClick={() => { setVegetarianFilter(v => !v); setVeganFilter(false); }}
-          className={vegetarianFilter ? 'btn btn-primary btn-sm' : 'btn btn-secondary btn-sm'}
-          style={{ whiteSpace: 'nowrap' }}
-        >
-          Vegetarian
-        </button>
-        <button
-          onClick={() => { setVeganFilter(v => !v); setVegetarianFilter(false); }}
-          className={veganFilter ? 'btn btn-primary btn-sm' : 'btn btn-secondary btn-sm'}
-          style={{ whiteSpace: 'nowrap' }}
-        >
-          Vegan
-        </button>
-        <button
-          onClick={() => setPantryFilter(p => !p)}
-          className={pantryFilter ? 'btn btn-primary btn-sm' : 'btn btn-secondary btn-sm'}
-          style={{ whiteSpace: 'nowrap' }}
-          title="Show only recipes you can make with your pantry"
-        >
-          Ready to cook
-        </button>
-        <select className="input" value={sortBy} onChange={e => setSortBy(e.target.value)} style={{ width: 'auto', marginLeft: 'auto' }}>
+      <div className="filter-row" style={{ display: 'flex', gap: 10, marginBottom: 24, flexWrap: 'wrap', alignItems: 'center' }}>
+        <div className="filter-dropdowns">
+          <select className="input" value={cuisineFilter} onChange={e => setCuisineFilter(e.target.value)} style={{ width: 'auto' }}>
+            {CUISINES.map(c => <option key={c}>{c}</option>)}
+          </select>
+          <select className="input" value={proteinFilter} onChange={e => setProteinFilter(e.target.value)} style={{ width: 'auto' }}>
+            {PROTEIN_TYPES.map(p => <option key={p.value} value={p.value}>{p.label}</option>)}
+          </select>
+        </div>
+        <div className="filter-toggles">
+          <button
+            onClick={() => { setVegetarianFilter(v => !v); setVeganFilter(false); }}
+            className={vegetarianFilter ? 'btn btn-primary btn-sm' : 'btn btn-secondary btn-sm'}
+            style={{ whiteSpace: 'nowrap' }}
+          >
+            Vegetarian
+          </button>
+          <button
+            onClick={() => { setVeganFilter(v => !v); setVegetarianFilter(false); }}
+            className={veganFilter ? 'btn btn-primary btn-sm' : 'btn btn-secondary btn-sm'}
+            style={{ whiteSpace: 'nowrap' }}
+          >
+            Vegan
+          </button>
+          <button
+            onClick={() => setPantryFilter(p => !p)}
+            className={pantryFilter ? 'btn btn-primary btn-sm' : 'btn btn-secondary btn-sm'}
+            style={{ whiteSpace: 'nowrap' }}
+            title="Show only recipes you can make with your pantry"
+          >
+            Ready to cook
+          </button>
+        </div>
+        <select className="input sort-select" value={sortBy} onChange={e => setSortBy(e.target.value)} style={{ width: 'auto', marginLeft: 'auto' }}>
           {SORTS.map(s => <option key={s.value} value={s.value}>{s.label}</option>)}
         </select>
       </div>
