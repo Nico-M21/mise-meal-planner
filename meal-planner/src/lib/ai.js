@@ -1,5 +1,5 @@
 const ANTHROPIC_API = '/api/claude';
-const MODEL = 'claude-sonnet-4-5';
+const MODEL = 'claude-sonnet-4-6';
 const MAX_TOKENS = 3000;
 const TIMEOUT_MS = 25000;
 

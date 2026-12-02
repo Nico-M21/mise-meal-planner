@@ -1,5 +1,5 @@
-import React, { useState } from 'react';
-import { X, Pencil, Plus, Save } from 'lucide-react';
+import React, { useState, useEffect } from 'react';
+import { X, Pencil, Plus, Save, FileText } from 'lucide-react';
 import { supabase } from '../lib/supabase';
 
 const CATEGORIES = ['Produce', 'Protein', 'Dairy', 'Pantry', 'Frozen', 'Bakery', 'Beverages', 'Other'];
@@ -13,11 +13,377 @@ function scaleAmount(amount, scale) {
   return String(Math.round(scaled * 100) / 100);
 }
 
+function escapeHtml(str) {
+  if (!str) return '';
+  return String(str)
+    .replace(/&/g, '&amp;')
+    .replace(/</g, '&lt;')
+    .replace(/>/g, '&gt;')
+    .replace(/"/g, '&quot;');
+}
+
+async function openRecipeCard(recipe, servings, scale) {
+  // Fetch pantry staples to exclude from grocery list
+  let pantryNames = new Set();
+  try {
+    const { data } = await supabase.from('pantry_staples').select('name');
+    if (data) data.forEach(s => pantryNames.add(s.name.toLowerCase()));
+  } catch (e) {
+    // If fetch fails, proceed without pantry exclusions
+  }
+
+  const totalTime = (recipe.prep_time || 0) + (recipe.cook_time || 0);
+
+  // Build scaled ingredients list
+  const ingredients = (recipe.ingredients || []);
+
+  // Build grocery list: group by category, exclude pantry staples
+  const groceryMap = {};
+  ingredients.forEach(ing => {
+    if (!ing.name) return;
+    if (pantryNames.has(ing.name.toLowerCase())) return;
+    const cat = ing.category || 'Other';
+    if (!groceryMap[cat]) groceryMap[cat] = [];
+    const scaledAmt = scaleAmount(ing.amount, scale);
+    const label = [scaledAmt, ing.unit, ing.name].filter(Boolean).join(' ');
+    groceryMap[cat].push(label);
+  });
+
+  const groceryCatOrder = ['Produce', 'Protein', 'Dairy', 'Pantry', 'Frozen', 'Bakery', 'Beverages', 'Other'];
+  const groceryCategories = groceryCatOrder.filter(c => groceryMap[c] && groceryMap[c].length > 0);
+  const extraCats = Object.keys(groceryMap).filter(c => !groceryCatOrder.includes(c));
+  const allGroceryCats = [...groceryCategories, ...extraCats];
+
+  const hasGrocery = allGroceryCats.length > 0;
+
+  const html = `<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>${escapeHtml(recipe.title)} — Recipe Card</title>
+  <link href="https://fonts.googleapis.com/css2?family=Playfair+Display:wght@400;600;700&family=Inter:wght@400;500;600&display=swap" rel="stylesheet" />
+  <style>
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+    :root {
+      --terracotta: #C0533A;
+      --cream: #FAF7F2;
+      --ink: #2C2825;
+      --ink-light: #5A524A;
+      --ink-faint: #9C8F84;
+      --border: #E8E0D8;
+      --white: #FFFFFF;
+    }
+
+    body {
+      font-family: 'Inter', sans-serif;
+      background: var(--cream);
+      color: var(--ink);
+      padding: 32px 24px;
+      max-width: 820px;
+      margin: 0 auto;
+      -webkit-print-color-adjust: exact;
+      print-color-adjust: exact;
+    }
+
+    /* ── Header ── */
+    .card-header {
+      border-bottom: 2px solid var(--terracotta);
+      padding-bottom: 16px;
+      margin-bottom: 24px;
+    }
+
+    .card-title {
+      font-family: 'Playfair Display', serif;
+      font-size: 2rem;
+      font-weight: 700;
+      color: var(--ink);
+      line-height: 1.2;
+      margin-bottom: 10px;
+    }
+
+    .card-meta {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 20px;
+    }
+
+    .meta-item {
+      display: flex;
+      flex-direction: column;
+      gap: 2px;
+    }
+
+    .meta-label {
+      font-size: 0.65rem;
+      font-weight: 600;
+      text-transform: uppercase;
+      letter-spacing: 0.08em;
+      color: var(--terracotta);
+    }
+
+    .meta-value {
+      font-size: 0.95rem;
+      font-weight: 500;
+      color: var(--ink);
+    }
+
+    /* ── Two-column body ── */
+    .card-body {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 32px;
+      margin-bottom: 32px;
+    }
+
+    @media (max-width: 600px) {
+      .card-body { grid-template-columns: 1fr; }
+    }
+
+    .section-title {
+      font-family: 'Playfair Display', serif;
+      font-size: 1.1rem;
+      font-weight: 600;
+      color: var(--ink);
+      border-bottom: 1px solid var(--border);
+      padding-bottom: 8px;
+      margin-bottom: 14px;
+    }
+
+    /* ── Ingredients ── */
+    .ingredient-list {
+      list-style: none;
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+    }
+
+    .ingredient-list li {
+      font-size: 0.88rem;
+      color: var(--ink-light);
+      display: flex;
+      gap: 8px;
+      align-items: baseline;
+      line-height: 1.4;
+    }
+
+    .ingredient-list li::before {
+      content: '●';
+      color: var(--terracotta);
+      font-size: 0.6rem;
+      flex-shrink: 0;
+      margin-top: 2px;
+    }
+
+    .ingredient-list strong {
+      color: var(--ink);
+    }
+
+    /* ── Steps ── */
+    .step-list {
+      list-style: none;
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+    }
+
+    .step-list li {
+      display: flex;
+      gap: 10px;
+      font-size: 0.88rem;
+      color: var(--ink-light);
+      line-height: 1.55;
+    }
+
+    .step-num {
+      color: var(--terracotta);
+      font-weight: 700;
+      flex-shrink: 0;
+      font-size: 0.82rem;
+      padding-top: 1px;
+      min-width: 18px;
+    }
+
+    /* ── Grocery list ── */
+    .grocery-section {
+      border-top: 2px solid var(--border);
+      padding-top: 24px;
+    }
+
+    .grocery-title {
+      font-family: 'Playfair Display', serif;
+      font-size: 1.3rem;
+      font-weight: 700;
+      margin-bottom: 20px;
+      color: var(--ink);
+    }
+
+    .grocery-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(180px, 1fr));
+      gap: 20px;
+    }
+
+    .grocery-cat-title {
+      font-size: 0.65rem;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.1em;
+      color: var(--terracotta);
+      margin-bottom: 8px;
+    }
+
+    .grocery-items {
+      list-style: none;
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+    }
+
+    .grocery-items li {
+      display: flex;
+      gap: 8px;
+      align-items: flex-start;
+      font-size: 0.85rem;
+      color: var(--ink-light);
+      line-height: 1.4;
+    }
+
+    .grocery-items li::before {
+      content: '☐';
+      color: var(--ink-faint);
+      flex-shrink: 0;
+      font-size: 1rem;
+      line-height: 1.1;
+    }
+
+    .pantry-note {
+      font-size: 0.75rem;
+      color: var(--ink-faint);
+      margin-top: 16px;
+      font-style: italic;
+    }
+
+    /* ── Print ── */
+    @media print {
+      body { padding: 16px; background: white; }
+      .no-print { display: none !important; }
+    }
+
+    /* ── Print button ── */
+    .print-btn {
+      position: fixed;
+      bottom: 20px;
+      right: 20px;
+      background: var(--terracotta);
+      color: white;
+      border: none;
+      border-radius: 8px;
+      padding: 10px 18px;
+      font-family: 'Inter', sans-serif;
+      font-size: 0.85rem;
+      font-weight: 600;
+      cursor: pointer;
+      box-shadow: 0 2px 8px rgba(0,0,0,0.18);
+    }
+
+    .print-btn:hover { background: #a84530; }
+
+    @media print {
+      .print-btn { display: none; }
+    }
+  </style>
+</head>
+<body>
+
+  <button class="print-btn no-print" onclick="window.print()">🖨 Print / Save PDF</button>
+
+  <!-- Header -->
+  <div class="card-header">
+    <h1 class="card-title">${escapeHtml(recipe.title)}</h1>
+    <div class="card-meta">
+      <div class="meta-item">
+        <span class="meta-label">Servings</span>
+        <span class="meta-value">${servings}</span>
+      </div>
+      ${recipe.prep_time ? `<div class="meta-item">
+        <span class="meta-label">Prep</span>
+        <span class="meta-value">${recipe.prep_time} min</span>
+      </div>` : ''}
+      ${recipe.cook_time ? `<div class="meta-item">
+        <span class="meta-label">Cook</span>
+        <span class="meta-value">${recipe.cook_time} min</span>
+      </div>` : ''}
+      ${totalTime > 0 ? `<div class="meta-item">
+        <span class="meta-label">Total</span>
+        <span class="meta-value">${totalTime} min</span>
+      </div>` : ''}
+      ${recipe.cuisine ? `<div class="meta-item">
+        <span class="meta-label">Cuisine</span>
+        <span class="meta-value">${escapeHtml(recipe.cuisine)}</span>
+      </div>` : ''}
+    </div>
+  </div>
+
+  <!-- Ingredients + Steps -->
+  <div class="card-body">
+    <div>
+      <h2 class="section-title">Ingredients</h2>
+      <ul class="ingredient-list">
+        ${ingredients.map(ing => {
+          const scaledAmt = scaleAmount(ing.amount, scale);
+          const qty = [scaledAmt, ing.unit].filter(Boolean).join(' ');
+          return `<li><span><strong>${escapeHtml(qty)}</strong>${qty ? ' ' : ''}${escapeHtml(ing.name)}</span></li>`;
+        }).join('\n        ')}
+      </ul>
+    </div>
+    <div>
+      <h2 class="section-title">Steps</h2>
+      <ol class="step-list">
+        ${(recipe.steps || []).sort((a, b) => a.order - b.order).map((step, i) => `<li>
+          <span class="step-num">${i + 1}.</span>
+          <span>${escapeHtml(step.instruction)}</span>
+        </li>`).join('\n        ')}
+      </ol>
+    </div>
+  </div>
+
+  ${hasGrocery ? `<!-- Grocery List -->
+  <div class="grocery-section">
+    <h2 class="grocery-title">Grocery List</h2>
+    <div class="grocery-grid">
+      ${allGroceryCats.map(cat => `<div>
+        <div class="grocery-cat-title">${escapeHtml(cat)}</div>
+        <ul class="grocery-items">
+          ${groceryMap[cat].map(item => `<li>${escapeHtml(item)}</li>`).join('\n          ')}
+        </ul>
+      </div>`).join('\n      ')}
+    </div>
+    ${pantryNames.size > 0 ? '<p class="pantry-note">Pantry staples already in your pantry are excluded from this list.</p>' : ''}
+  </div>` : ''}
+
+</body>
+</html>`;
+
+  const win = window.open('', '_blank');
+  if (win) {
+    win.document.write(html);
+    win.document.close();
+  }
+}
+
 export function RecipeModal({ recipe, onClose, onSaved, showToast }) {
   const [servings, setServings] = useState(recipe?.servings || 2);
   const [editing, setEditing] = useState(false);
   const [draft, setDraft] = useState(null);
   const [saving, setSaving] = useState(false);
+  const [generatingCard, setGeneratingCard] = useState(false);
+
+  useEffect(() => {
+    document.body.style.overflow = 'hidden';
+    return () => { document.body.style.overflow = ''; };
+  }, []);
 
   if (!recipe) return null;
 
@@ -28,6 +394,16 @@ export function RecipeModal({ recipe, onClose, onSaved, showToast }) {
   function startEdit() {
     setDraft({ ...recipe, ingredients: recipe.ingredients || [], steps: recipe.steps || [] });
     setEditing(true);
+  }
+
+  async function handleRecipeCard() {
+    setGeneratingCard(true);
+    try {
+      await openRecipeCard(recipe, servings, scale);
+    } catch (e) {
+      showToast('Could not open recipe card.', 'error');
+    }
+    setGeneratingCard(false);
   }
 
   function updateIngredient(i, field, val) {
@@ -197,6 +573,10 @@ export function RecipeModal({ recipe, onClose, onSaved, showToast }) {
             </div>
           </div>
           <div style={{ display: 'flex', gap: 4 }}>
+            <button className="btn btn-secondary btn-sm" onClick={handleRecipeCard} disabled={generatingCard}
+              title="Open recipe card in new tab">
+              <FileText size={13} /> {generatingCard ? 'Loading…' : 'Recipe Card'}
+            </button>
             <button className="btn btn-secondary btn-sm" onClick={startEdit}>
               <Pencil size={13} /> Edit
             </button>

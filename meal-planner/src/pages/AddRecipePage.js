@@ -21,6 +21,7 @@ export function AddRecipePage({ onSaved, showToast }) {
   const [showPaste, setShowPaste] = useState(false);
   const [recipe, setRecipe] = useState(null);
   const [saving, setSaving] = useState(false);
+  const [duplicateRecipe, setDuplicateRecipe] = useState(null);
 
   async function handleUrlExtract() {
     if (!urlInput.trim()) return;
@@ -128,8 +129,19 @@ export function AddRecipePage({ onSaved, showToast }) {
     setRecipe({ ...recipe, steps: recipe.steps.filter((_, idx) => idx !== i).map((s, idx) => ({ ...s, order: idx + 1 })) });
   }
 
-  async function saveRecipe() {
+  async function saveRecipe(force = false) {
     if (!recipe.title) { showToast('Recipe needs a title', 'error'); return; }
+    if (!force) {
+      const { data: existing } = await supabase
+        .from('recipes')
+        .select('id, title')
+        .ilike('title', recipe.title.trim());
+      if (existing && existing.length > 0) {
+        setDuplicateRecipe(existing[0]);
+        return;
+      }
+    }
+    setDuplicateRecipe(null);
     setSaving(true);
     try {
       const { error } = await supabase.from('recipes').insert([{
@@ -379,6 +391,35 @@ export function AddRecipePage({ onSaved, showToast }) {
             <button className="btn btn-secondary" onClick={() => { setRecipe(null); setMode(null); }}>Cancel</button>
           </div>
         </div>
+
+        {duplicateRecipe && (
+          <div style={{
+            position: 'fixed', inset: 0, background: 'rgba(0,0,0,0.55)',
+            display: 'flex', alignItems: 'center', justifyContent: 'center',
+            zIndex: 1000, padding: 24,
+          }}>
+            <div className="card" style={{ maxWidth: 420, width: '100%', textAlign: 'center' }}>
+              <h3 style={{ fontFamily: 'Playfair Display, serif', marginBottom: 12 }}>Duplicate Recipe</h3>
+              <p style={{ color: 'var(--ink-faint)', marginBottom: 20, fontSize: '0.95rem', lineHeight: 1.5 }}>
+                A recipe named <strong style={{ color: 'var(--ink)' }}>"{duplicateRecipe.title}"</strong> already exists.
+                Do you want to save this as a separate recipe anyway?
+              </p>
+              <div style={{ display: 'flex', gap: 10, justifyContent: 'center' }}>
+                <button
+                  className="btn btn-primary"
+                  style={{ background: '#C0392B', borderColor: '#C0392B' }}
+                  onClick={() => saveRecipe(true)}
+                  disabled={saving}
+                >
+                  {saving ? <><span className="spinner" /> Saving...</> : 'Save Anyway'}
+                </button>
+                <button className="btn btn-secondary" onClick={() => setDuplicateRecipe(null)}>
+                  Cancel
+                </button>
+              </div>
+            </div>
+          </div>
+        )}
       </div>
     );
   }

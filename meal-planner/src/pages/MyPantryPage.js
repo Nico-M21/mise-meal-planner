@@ -35,7 +35,7 @@ async function detectCategory(ingredientName) {
     method: 'POST',
     headers: { 'Content-Type': 'application/json' },
     body: JSON.stringify({
-      model: 'claude-sonnet-4-5',
+      model: 'claude-sonnet-4-6',
       max_tokens: 1000,
       system: `You categorize pantry ingredients. Given an ingredient name, return ONLY one of these exact category names, nothing else:
 Oils & Fats
@@ -55,13 +55,15 @@ Other`,
   return CATEGORIES.includes(result) ? result : 'Other';
 }
 
-export function SettingsPage({ showToast }) {
+export function MyPantryPage({ showToast, isLoggedIn }) {
   const [staples, setStaples] = useState([]);
   const [newStaple, setNewStaple] = useState('');
   const [newCategory, setNewCategory] = useState('Other');
   const [detecting, setDetecting] = useState(false);
   const [loading, setLoading] = useState(true);
   const [confirmDelete, setConfirmDelete] = useState(null);
+  const [duplicateWarning, setDuplicateWarning] = useState('');
+  const [search, setSearch] = useState('');
   const debounceRef = useRef(null);
 
   useEffect(() => { fetchStaples(); }, []);
@@ -89,13 +91,22 @@ export function SettingsPage({ showToast }) {
     setLoading(false);
   }
 
+  function toTitleCase(str) {
+    return str.trim().replace(/\w\S*/g, w => w.charAt(0).toUpperCase() + w.slice(1).toLowerCase());
+  }
+
   async function addStaple(name) {
-    const trimmed = name.trim().toLowerCase();
-    if (!trimmed || staples.find(s => s.name === trimmed)) return;
-    const { data, error } = await supabase.from('pantry_staples').insert([{ name: trimmed, category: newCategory }]).select();
+    const titled = toTitleCase(name);
+    if (!titled) return;
+    if (staples.find(s => s.name.toLowerCase() === titled.toLowerCase())) {
+      setDuplicateWarning(`"${titled}" is already in your pantry.`);
+      return;
+    }
+    setDuplicateWarning('');
+    const { data, error } = await supabase.from('pantry_staples').insert([{ name: titled, category: newCategory }]).select();
     if (!error) {
       setStaples(prev => [...prev, data[0]].sort((a, b) => a.category.localeCompare(b.category) || a.name.localeCompare(b.name)));
-      showToast(`Added ${trimmed} to ${newCategory}`, 'success');
+      showToast(`Added ${titled} to ${newCategory}`, 'success');
     }
     setNewStaple('');
     setNewCategory('Other');
@@ -120,7 +131,12 @@ export function SettingsPage({ showToast }) {
     }
   }
 
-  const grouped = staples.reduce((acc, s) => {
+  const searchTerm = search.trim().toLowerCase();
+  const filtered = searchTerm
+    ? staples.filter(s => s.name.toLowerCase().includes(searchTerm))
+    : staples;
+
+  const grouped = filtered.reduce((acc, s) => {
     const cat = s.category || 'Other';
     if (!acc[cat]) acc[cat] = [];
     acc[cat].push(s);
@@ -130,22 +146,18 @@ export function SettingsPage({ showToast }) {
   return (
     <div>
       <div className="page-header">
-        <h1 className="page-title">Settings</h1>
-        <p className="page-subtitle">Manage your pantry staples — these won't appear on grocery lists</p>
+        <h1 className="page-title">My Pantry</h1>
+        <p className="page-subtitle">Manage your pantry — these won't appear on grocery lists</p>
       </div>
 
       <div className="card" style={{ maxWidth: 600 }}>
-        <div style={{ marginBottom: 16 }}>
-          <h3 style={{ fontFamily: 'Playfair Display, serif' }}>Pantry Staples</h3>
-        </div>
-
         {/* Add new */}
-        <div style={{ display: 'flex', gap: 8, marginBottom: 24 }}>
+        {isLoggedIn && <div style={{ display: 'flex', gap: 8, marginBottom: 24 }}>
           <input
             className="input"
             placeholder="Type an ingredient..."
             value={newStaple}
-            onChange={e => setNewStaple(e.target.value)}
+            onChange={e => { setNewStaple(e.target.value); setDuplicateWarning(''); }}
             onKeyDown={e => e.key === 'Enter' && !detecting && addStaple(newStaple)}
             style={{ flex: 1 }}
           />
@@ -167,18 +179,46 @@ export function SettingsPage({ showToast }) {
           <button className="btn btn-primary" onClick={() => addStaple(newStaple)} disabled={!newStaple.trim() || detecting}>
             <Plus size={16} />
           </button>
-        </div>
+        </div>}
 
-        {detecting && (
+        {duplicateWarning && (
+          <p style={{ fontSize: '0.85rem', color: '#C0392B', marginTop: -16, marginBottom: 12 }}>
+            ⚠ {duplicateWarning}
+          </p>
+        )}
+        {!duplicateWarning && detecting && (
           <p style={{ fontSize: '0.8rem', color: 'var(--ink-faint)', marginTop: -16, marginBottom: 12 }}>
             Detecting category...
           </p>
+        )}
+
+        {/* Search */}
+        {staples.length > 0 && (
+          <div style={{ marginBottom: 16 }}>
+            <input
+              className="input"
+              placeholder="Search pantry..."
+              value={search}
+              onChange={e => setSearch(e.target.value)}
+            />
+            {searchTerm && (
+              <p style={{ fontSize: '0.8rem', color: 'var(--ink-faint)', marginTop: 6 }}>
+                {filtered.length === 0 ? 'No matches' : `${filtered.length} result${filtered.length !== 1 ? 's' : ''}`}
+                {' · '}
+                <button onClick={() => setSearch('')} style={{ background: 'none', border: 'none', color: 'var(--terracotta)', cursor: 'pointer', padding: 0, fontSize: '0.8rem' }}>
+                  Clear
+                </button>
+              </p>
+            )}
+          </div>
         )}
 
         {loading ? (
           <div style={{ textAlign: 'center', padding: 20 }}><span className="spinner" /></div>
         ) : staples.length === 0 ? (
           <p style={{ color: 'var(--ink-faint)', fontSize: '0.9rem' }}>No staples added yet. Add some above or use the defaults.</p>
+        ) : filtered.length === 0 ? (
+          <p style={{ color: 'var(--ink-faint)', fontSize: '0.9rem' }}>Nothing in your pantry matches "{search}".</p>
         ) : (
           <div style={{ display: 'flex', flexDirection: 'column', gap: 20 }}>
             {Object.entries(grouped).map(([category, items]) => (
@@ -190,9 +230,11 @@ export function SettingsPage({ showToast }) {
                   {items.map(s => (
                     <div key={s.id} style={{ display: 'flex', alignItems: 'center', gap: 6, background: 'var(--sage-light)', color: 'var(--sage)', padding: '4px 10px 4px 12px', borderRadius: 20, fontSize: '0.85rem' }}>
                       {s.name}
-                      <button onClick={() => setConfirmDelete({ id: s.id, name: s.name })} style={{ background: 'none', border: 'none', cursor: 'pointer', color: 'var(--sage)', display: 'flex', alignItems: 'center', padding: 0 }}>
-                        <X size={12} />
-                      </button>
+                      {isLoggedIn && (
+                        <button onClick={() => setConfirmDelete({ id: s.id, name: s.name })} style={{ background: 'none', border: 'none', cursor: 'pointer', color: 'var(--sage)', display: 'flex', alignItems: 'center', padding: 0 }}>
+                          <X size={12} />
+                        </button>
+                      )}
                     </div>
                   ))}
                 </div>
