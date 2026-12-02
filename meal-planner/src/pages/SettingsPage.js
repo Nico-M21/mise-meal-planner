@@ -135,9 +135,8 @@ export function SettingsPage({ showToast }) {
       </div>
 
       <div className="card" style={{ maxWidth: 600 }}>
-        <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: 16 }}>
+        <div style={{ marginBottom: 16 }}>
           <h3 style={{ fontFamily: 'Playfair Display, serif' }}>Pantry Staples</h3>
-          <button className="btn btn-secondary btn-sm" onClick={addDefaults}>+ Add common defaults</button>
         </div>
 
         {/* Add new */}

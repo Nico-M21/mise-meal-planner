@@ -11,7 +11,7 @@ const NAV_ITEMS = [
   { key: 'recipes', label: 'Recipes', icon: BookOpen },
   { key: 'planner', label: 'Planner', icon: Calendar },
   { key: 'add', label: 'Add', icon: PlusCircle },
-  { key: 'settings', label: 'Settings', icon: Settings },
+  { key: 'settings', label: 'My Pantry', icon: Settings },
 ];
 
 export default function App() {
