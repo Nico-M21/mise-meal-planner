@@ -97,18 +97,29 @@ export function RecipeBookPage({ refreshTrigger, showToast, onAddToPlan, isLogge
   }
 
   function recipeHasProtein(recipe, keywords) {
-    const names = (recipe.ingredients || []).map(i => (i.name || '').toLowerCase());
-    return names.some(n => keywords.some(k => n.includes(k)));
+    // Only check ingredients categorized as Protein — avoids condiments like fish sauce, oyster sauce, etc.
+    const proteinNames = (recipe.ingredients || [])
+      .filter(i => i.category === 'Protein')
+      .map(i => (i.name || '').toLowerCase());
+    return proteinNames.some(n => keywords.some(k => n.includes(k)));
   }
 
   function isVegetarian(recipe) {
-    const names = (recipe.ingredients || []).map(i => (i.name || '').toLowerCase());
-    return !names.some(n => MEAT_KEYWORDS.some(k => n.includes(k)));
+    const proteinNames = (recipe.ingredients || [])
+      .filter(i => i.category === 'Protein')
+      .map(i => (i.name || '').toLowerCase());
+    return !proteinNames.some(n => MEAT_KEYWORDS.some(k => n.includes(k)));
   }
 
   function isVegan(recipe) {
-    const names = (recipe.ingredients || []).map(i => (i.name || '').toLowerCase());
-    return !names.some(n => [...MEAT_KEYWORDS, ...DAIRY_EGG_KEYWORDS].some(k => n.includes(k)));
+    const allNames = (recipe.ingredients || []).map(i => (i.name || '').toLowerCase());
+    const proteinNames = (recipe.ingredients || [])
+      .filter(i => i.category === 'Protein')
+      .map(i => (i.name || '').toLowerCase());
+    // Meat check: Protein category only (avoids fish sauce etc.)
+    // Dairy/egg check: all categories since butter/milk/eggs appear across categories
+    return !proteinNames.some(n => MEAT_KEYWORDS.some(k => n.includes(k))) &&
+           !allNames.some(n => DAIRY_EGG_KEYWORDS.some(k => n.includes(k)));
   }
 
   async function handleRate(id, rating) {
