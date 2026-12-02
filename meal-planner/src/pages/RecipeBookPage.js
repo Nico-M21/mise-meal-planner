@@ -237,9 +237,6 @@ export function RecipeBookPage({ refreshTrigger, showToast, onAddToPlan, isLogge
         <select className="input" value={proteinFilter} onChange={e => setProteinFilter(e.target.value)} style={{ width: 'auto' }}>
           {PROTEIN_TYPES.map(p => <option key={p.value} value={p.value}>{p.label}</option>)}
         </select>
-        <select className="input" value={sortBy} onChange={e => setSortBy(e.target.value)} style={{ width: 'auto' }}>
-          {SORTS.map(s => <option key={s.value} value={s.value}>{s.label}</option>)}
-        </select>
         <button
           onClick={() => { setVegetarianFilter(v => !v); setVeganFilter(false); }}
           className={vegetarianFilter ? 'btn btn-primary btn-sm' : 'btn btn-secondary btn-sm'}
@@ -262,6 +259,9 @@ export function RecipeBookPage({ refreshTrigger, showToast, onAddToPlan, isLogge
         >
           Ready to cook
         </button>
+        <select className="input" value={sortBy} onChange={e => setSortBy(e.target.value)} style={{ width: 'auto', marginLeft: 'auto' }}>
+          {SORTS.map(s => <option key={s.value} value={s.value}>{s.label}</option>)}
+        </select>
       </div>
 
       {loading ? (
