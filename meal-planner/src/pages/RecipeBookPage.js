@@ -5,12 +5,29 @@ import { RecipeCard } from '../components/RecipeCard';
 import { RecipeModal } from '../components/RecipeModal';
 
 const CUISINES = ['All', 'American', 'Mexican', 'Italian', 'Asian', 'Thai', 'Chinese', 'Japanese', 'Indian', 'Mediterranean', 'French', 'Greek', 'Other'];
-const COOK_TIMES = [{ label: 'Under 30 min', value: 30 }, { label: 'Under 45 min', value: 45 }, { label: 'Under 60 min', value: 60 }, { label: 'Over 60 min', value: 61 }];
 const SORTS = [
   { label: 'Newest', value: 'newest' },
   { label: 'Top Rated', value: 'top-rated' },
   { label: 'A–Z', value: 'a-z' },
-  { label: 'Quickest', value: 'quickest' },
+  { label: 'Cook Time', value: 'cook-time' },
+];
+const PROTEIN_TYPES = [
+  { label: 'All Proteins', value: 'all' },
+  { label: 'Chicken', value: 'chicken', keywords: ['chicken'] },
+  { label: 'Beef', value: 'beef', keywords: ['beef', 'steak', 'brisket', 'sirloin', 'ground beef', 'chuck'] },
+  { label: 'Pork', value: 'pork', keywords: ['pork', 'bacon', 'ham', 'sausage', 'chorizo', 'prosciutto', 'pancetta', 'salami'] },
+  { label: 'Fish & Seafood', value: 'seafood', keywords: ['fish', 'salmon', 'tuna', 'shrimp', 'crab', 'lobster', 'cod', 'tilapia', 'halibut', 'scallop', 'clam', 'mussel', 'oyster', 'mahi', 'snapper', 'bass', 'trout', 'anchovy', 'sardine'] },
+  { label: 'Turkey', value: 'turkey', keywords: ['turkey'] },
+  { label: 'Lamb', value: 'lamb', keywords: ['lamb', 'mutton'] },
+  { label: 'Tofu / Tempeh', value: 'tofu', keywords: ['tofu', 'tempeh'] },
+];
+const MEAT_KEYWORDS = ['chicken', 'beef', 'steak', 'brisket', 'sirloin', 'pork', 'bacon', 'ham', 'sausage', 'chorizo', 'prosciutto', 'pancetta', 'salami', 'fish', 'salmon', 'tuna', 'shrimp', 'crab', 'lobster', 'cod', 'tilapia', 'halibut', 'scallop', 'clam', 'mussel', 'oyster', 'mahi', 'snapper', 'bass', 'trout', 'anchovy', 'sardine', 'turkey', 'lamb', 'mutton', 'duck', 'venison', 'veal', 'pepperoni', 'prawn'];
+const DAIRY_EGG_KEYWORDS = ['milk', 'cheese', 'butter', 'cream', 'yogurt', 'egg', 'whey', 'ghee', 'mozzarella', 'parmesan', 'cheddar', 'brie', 'feta', 'ricotta', 'half and half', 'sour cream', 'heavy cream', 'creme fraiche'];
+const TIME_BUCKETS = [
+  { label: 'Under 30 min', test: t => t < 30 },
+  { label: 'Under 45 min', test: t => t >= 30 && t < 45 },
+  { label: 'Under 60 min', test: t => t >= 45 && t < 60 },
+  { label: 'Over 60 min',  test: t => t >= 60 },
 ];
 
 async function aiSearch(query, recipes) {
@@ -40,13 +57,15 @@ export function RecipeBookPage({ refreshTrigger, showToast, onAddToPlan, isLogge
   const [loading, setLoading] = useState(true);
   const [query, setQuery] = useState('');
   const [cuisineFilter, setCuisineFilter] = useState('All');
-  const [cookTimeFilter, setCookTimeFilter] = useState('');
   const [selectedRecipe, setSelectedRecipe] = useState(null);
   const [aiResults, setAiResults] = useState(null);
   const [aiLoading, setAiLoading] = useState(false);
   const [sortBy, setSortBy] = useState('newest');
   const [pantryItems, setPantryItems] = useState([]);
   const [pantryFilter, setPantryFilter] = useState(false);
+  const [proteinFilter, setProteinFilter] = useState('all');
+  const [vegetarianFilter, setVegetarianFilter] = useState(false);
+  const [veganFilter, setVeganFilter] = useState(false);
 
   useEffect(() => { fetchRecipes(); fetchWishlist(); fetchPantry(); }, [refreshTrigger]);
 
@@ -75,6 +94,21 @@ export function RecipeBookPage({ refreshTrigger, showToast, onAddToPlan, isLogge
       const name = ing.name.toLowerCase();
       return pantryItems.some(p => name.includes(p) || p.includes(name));
     });
+  }
+
+  function recipeHasProtein(recipe, keywords) {
+    const names = (recipe.ingredients || []).map(i => (i.name || '').toLowerCase());
+    return names.some(n => keywords.some(k => n.includes(k)));
+  }
+
+  function isVegetarian(recipe) {
+    const names = (recipe.ingredients || []).map(i => (i.name || '').toLowerCase());
+    return !names.some(n => MEAT_KEYWORDS.some(k => n.includes(k)));
+  }
+
+  function isVegan(recipe) {
+    const names = (recipe.ingredients || []).map(i => (i.name || '').toLowerCase());
+    return !names.some(n => [...MEAT_KEYWORDS, ...DAIRY_EGG_KEYWORDS].some(k => n.includes(k)));
   }
 
   async function handleRate(id, rating) {
@@ -129,18 +163,19 @@ export function RecipeBookPage({ refreshTrigger, showToast, onAddToPlan, isLogge
     );
   }
   if (cuisineFilter !== 'All') filtered = filtered.filter(r => r.cuisine === cuisineFilter);
-  if (cookTimeFilter) {
-    const max = parseInt(cookTimeFilter);
-    if (max === 61) filtered = filtered.filter(r => (r.cook_time || 0) > 60);
-    else filtered = filtered.filter(r => ((r.prep_time || 0) + (r.cook_time || 0)) <= max);
-  }
   if (pantryFilter) filtered = filtered.filter(r => hasAllIngredients(r));
+  if (proteinFilter !== 'all') {
+    const pt = PROTEIN_TYPES.find(p => p.value === proteinFilter);
+    if (pt) filtered = filtered.filter(r => recipeHasProtein(r, pt.keywords));
+  }
+  if (veganFilter) filtered = filtered.filter(r => isVegan(r));
+  else if (vegetarianFilter) filtered = filtered.filter(r => isVegetarian(r));
 
   if (sortBy === 'top-rated') {
     filtered = [...filtered].sort((a, b) => (b.rating || 0) - (a.rating || 0));
   } else if (sortBy === 'a-z') {
     filtered = [...filtered].sort((a, b) => a.title.localeCompare(b.title));
-  } else if (sortBy === 'quickest') {
+  } else if (sortBy === 'cook-time') {
     filtered = [...filtered].sort((a, b) => {
       const tA = (a.prep_time || 0) + (a.cook_time || 0);
       const tB = (b.prep_time || 0) + (b.cook_time || 0);
@@ -184,24 +219,37 @@ export function RecipeBookPage({ refreshTrigger, showToast, onAddToPlan, isLogge
         )}
       </div>
 
-      <div style={{ display: 'flex', gap: 10, marginBottom: 24, flexWrap: 'wrap' }}>
+      <div style={{ display: 'flex', gap: 10, marginBottom: 24, flexWrap: 'wrap', alignItems: 'center' }}>
         <select className="input" value={cuisineFilter} onChange={e => setCuisineFilter(e.target.value)} style={{ width: 'auto' }}>
           {CUISINES.map(c => <option key={c}>{c}</option>)}
         </select>
-        <select className="input" value={cookTimeFilter} onChange={e => setCookTimeFilter(e.target.value)} style={{ width: 'auto' }}>
-          <option value=''>Cook time</option>
-          {COOK_TIMES.map(t => <option key={t.label} value={t.value}>{t.label}</option>)}
+        <select className="input" value={proteinFilter} onChange={e => setProteinFilter(e.target.value)} style={{ width: 'auto' }}>
+          {PROTEIN_TYPES.map(p => <option key={p.value} value={p.value}>{p.label}</option>)}
         </select>
         <select className="input" value={sortBy} onChange={e => setSortBy(e.target.value)} style={{ width: 'auto' }}>
           {SORTS.map(s => <option key={s.value} value={s.value}>{s.label}</option>)}
         </select>
+        <button
+          onClick={() => { setVegetarianFilter(v => !v); setVeganFilter(false); }}
+          className={vegetarianFilter ? 'btn btn-primary btn-sm' : 'btn btn-secondary btn-sm'}
+          style={{ whiteSpace: 'nowrap' }}
+        >
+          Vegetarian
+        </button>
+        <button
+          onClick={() => { setVeganFilter(v => !v); setVegetarianFilter(false); }}
+          className={veganFilter ? 'btn btn-primary btn-sm' : 'btn btn-secondary btn-sm'}
+          style={{ whiteSpace: 'nowrap' }}
+        >
+          Vegan
+        </button>
         <button
           onClick={() => setPantryFilter(p => !p)}
           className={pantryFilter ? 'btn btn-primary btn-sm' : 'btn btn-secondary btn-sm'}
           style={{ whiteSpace: 'nowrap' }}
           title="Show only recipes you can make with your pantry"
         >
-          🥫 Ready to cook
+          Ready to cook
         </button>
       </div>
 
@@ -212,6 +260,32 @@ export function RecipeBookPage({ refreshTrigger, showToast, onAddToPlan, isLogge
           <h3>{recipes.length === 0 ? 'No recipes yet' : 'No results'}</h3>
           <p>{recipes.length === 0 ? 'Add your first recipe to get started' : 'Try different search terms or filters'}</p>
         </div>
+      ) : sortBy === 'cook-time' ? (
+        <>
+          {TIME_BUCKETS.map(bucket => {
+            const group = filtered.filter(r => bucket.test((r.prep_time || 0) + (r.cook_time || 0)));
+            if (group.length === 0) return null;
+            return (
+              <div key={bucket.label} style={{ marginBottom: 32 }}>
+                <h3 style={{ fontSize: '0.95rem', fontWeight: 600, color: 'var(--ink-faint)', textTransform: 'uppercase', letterSpacing: '0.05em', marginBottom: 14 }}>
+                  {bucket.label}
+                </h3>
+                <div className="recipe-grid">
+                  {group.map(r => (
+                    <RecipeCard key={r.id} recipe={r}
+                      onRate={handleRate}
+                      onDelete={isLoggedIn ? handleDelete : null}
+                      onView={setSelectedRecipe}
+                      onWishlist={handleWishlist}
+                      onAddToPlan={onAddToPlan}
+                      isWishlisted={wishlist.has(r.id)}
+                    />
+                  ))}
+                </div>
+              </div>
+            );
+          })}
+        </>
       ) : (
         <div className="recipe-grid">
           {filtered.map(r => (
