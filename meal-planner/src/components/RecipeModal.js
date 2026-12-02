@@ -3,7 +3,7 @@ import { X, Pencil, Plus, Save, FileText } from 'lucide-react';
 import { supabase } from '../lib/supabase';
 
 const CATEGORIES = ['Produce', 'Protein', 'Dairy', 'Pantry', 'Frozen', 'Bakery', 'Beverages', 'Other'];
-const CUISINES = ['American', 'Mexican', 'Italian', 'Asian', 'Thai', 'Chinese', 'Japanese', 'Indian', 'Mediterranean', 'French', 'Greek', 'Other'];
+const CUISINES = ['American', 'Mexican', 'Italian', 'Asian', 'Indian', 'Mediterranean', 'French', 'Greek', 'Other'];
 
 function scaleAmount(amount, scale) {
   const num = parseFloat(amount);

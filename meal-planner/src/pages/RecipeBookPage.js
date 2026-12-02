@@ -4,7 +4,7 @@ import { supabase } from '../lib/supabase';
 import { RecipeCard } from '../components/RecipeCard';
 import { RecipeModal } from '../components/RecipeModal';
 
-const CUISINES = ['All', 'American', 'Mexican', 'Italian', 'Asian', 'Thai', 'Chinese', 'Japanese', 'Indian', 'Mediterranean', 'French', 'Greek', 'Other'];
+const CUISINES = ['All', 'American', 'Mexican', 'Italian', 'Asian', 'Indian', 'Mediterranean', 'French', 'Greek', 'Other'];
 const SORTS = [
   { label: 'Newest', value: 'newest' },
   { label: 'Top Rated', value: 'top-rated' },
