@@ -45,8 +45,10 @@ export function RecipeBookPage({ refreshTrigger, showToast, onAddToPlan, isLogge
   const [aiResults, setAiResults] = useState(null);
   const [aiLoading, setAiLoading] = useState(false);
   const [sortBy, setSortBy] = useState('newest');
+  const [pantryItems, setPantryItems] = useState([]);
+  const [pantryFilter, setPantryFilter] = useState(false);
 
-  useEffect(() => { fetchRecipes(); fetchWishlist(); }, [refreshTrigger]);
+  useEffect(() => { fetchRecipes(); fetchWishlist(); fetchPantry(); }, [refreshTrigger]);
 
   async function fetchRecipes() {
     setLoading(true);
@@ -58,6 +60,21 @@ export function RecipeBookPage({ refreshTrigger, showToast, onAddToPlan, isLogge
   async function fetchWishlist() {
     const { data } = await supabase.from('wishlist').select('recipe_id');
     setWishlist(new Set((data || []).map(w => w.recipe_id)));
+  }
+
+  async function fetchPantry() {
+    const { data } = await supabase.from('pantry_staples').select('name');
+    setPantryItems((data || []).map(p => p.name.toLowerCase()));
+  }
+
+  function hasAllIngredients(recipe) {
+    const ingredients = recipe.ingredients || [];
+    if (ingredients.length === 0) return false;
+    return ingredients.every(ing => {
+      if (!ing.name) return true;
+      const name = ing.name.toLowerCase();
+      return pantryItems.some(p => name.includes(p) || p.includes(name));
+    });
   }
 
   async function handleRate(id, rating) {
@@ -117,6 +134,7 @@ export function RecipeBookPage({ refreshTrigger, showToast, onAddToPlan, isLogge
     if (max === 61) filtered = filtered.filter(r => (r.cook_time || 0) > 60);
     else filtered = filtered.filter(r => ((r.prep_time || 0) + (r.cook_time || 0)) <= max);
   }
+  if (pantryFilter) filtered = filtered.filter(r => hasAllIngredients(r));
 
   if (sortBy === 'top-rated') {
     filtered = [...filtered].sort((a, b) => (b.rating || 0) - (a.rating || 0));
@@ -177,6 +195,14 @@ export function RecipeBookPage({ refreshTrigger, showToast, onAddToPlan, isLogge
         <select className="input" value={sortBy} onChange={e => setSortBy(e.target.value)} style={{ width: 'auto' }}>
           {SORTS.map(s => <option key={s.value} value={s.value}>{s.label}</option>)}
         </select>
+        <button
+          onClick={() => setPantryFilter(p => !p)}
+          className={pantryFilter ? 'btn btn-primary btn-sm' : 'btn btn-secondary btn-sm'}
+          style={{ whiteSpace: 'nowrap' }}
+          title="Show only recipes you can make with your pantry"
+        >
+          🥫 Ready to cook
+        </button>
       </div>
 
       {loading ? (
