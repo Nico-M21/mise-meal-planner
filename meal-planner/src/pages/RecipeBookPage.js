@@ -220,9 +220,6 @@ export function RecipeBookPage({ refreshTrigger, showToast, onAddToPlan, isLogge
           <button className="btn btn-primary" onClick={handleAiSearch} disabled={aiLoading || !query.trim()} style={{ whiteSpace: 'nowrap' }}>
             {aiLoading ? <span className="spinner" /> : <><Sparkles size={15} /> Search</>}
           </button>
-          <select className="input" value={sortBy} onChange={e => setSortBy(e.target.value)} style={{ width: 'auto' }}>
-            {SORTS.map(s => <option key={s.value} value={s.value}>{s.label}</option>)}
-          </select>
         </div>
         {aiResults !== null && (
           <div style={{ marginTop: 8, fontSize: '0.82rem', color: 'var(--terracotta)', display: 'flex', alignItems: 'center', gap: 6 }}>
@@ -239,6 +236,9 @@ export function RecipeBookPage({ refreshTrigger, showToast, onAddToPlan, isLogge
         </select>
         <select className="input" value={proteinFilter} onChange={e => setProteinFilter(e.target.value)} style={{ width: 'auto' }}>
           {PROTEIN_TYPES.map(p => <option key={p.value} value={p.value}>{p.label}</option>)}
+        </select>
+        <select className="input" value={sortBy} onChange={e => setSortBy(e.target.value)} style={{ width: 'auto' }}>
+          {SORTS.map(s => <option key={s.value} value={s.value}>{s.label}</option>)}
         </select>
         <button
           onClick={() => { setVegetarianFilter(v => !v); setVeganFilter(false); }}
