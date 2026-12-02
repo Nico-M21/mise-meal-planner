@@ -1,5 +1,5 @@
 import React, { useState, useEffect, useRef } from 'react';
-import { Plus, X, Loader } from 'lucide-react';
+import { Plus, X, Loader, Trash2, CheckSquare, Square } from 'lucide-react';
 import { supabase } from '../lib/supabase';
 
 const CATEGORIES = ['Oils & Fats', 'Spices & Herbs', 'Condiments & Sauces', 'Baking', 'Grains & Pasta', 'Canned & Broths', 'Produce Basics', 'Dairy Basics', 'Other'];
@@ -64,6 +64,10 @@ export function MyPantryPage({ showToast, isLoggedIn }) {
   const [confirmDelete, setConfirmDelete] = useState(null);
   const [duplicateWarning, setDuplicateWarning] = useState('');
   const [search, setSearch] = useState('');
+  // Multi-select state
+  const [bulkMode, setBulkMode] = useState(false);
+  const [selected, setSelected] = useState(new Set());
+  const [confirmBulkDelete, setConfirmBulkDelete] = useState(false);
   const debounceRef = useRef(null);
 
   useEffect(() => { fetchStaples(); }, []);
@@ -120,6 +124,30 @@ export function MyPantryPage({ showToast, isLoggedIn }) {
     setConfirmDelete(null);
   }
 
+  function toggleSelect(id) {
+    setSelected(prev => {
+      const next = new Set(prev);
+      if (next.has(id)) next.delete(id);
+      else next.add(id);
+      return next;
+    });
+  }
+
+  function exitBulkMode() {
+    setBulkMode(false);
+    setSelected(new Set());
+    setConfirmBulkDelete(false);
+  }
+
+  async function deleteSelected() {
+    if (selected.size === 0) return;
+    const ids = [...selected];
+    await supabase.from('pantry_staples').delete().in('id', ids);
+    setStaples(prev => prev.filter(s => !ids.includes(s.id)));
+    showToast(`Removed ${ids.length} ingredient${ids.length !== 1 ? 's' : ''}`);
+    exitBulkMode();
+  }
+
   async function addDefaults() {
     const existing = new Set(staples.map(s => s.name));
     const toAdd = DEFAULT_STAPLES.filter(s => !existing.has(s.name));
@@ -152,34 +180,36 @@ export function MyPantryPage({ showToast, isLoggedIn }) {
 
       <div className="card" style={{ maxWidth: 600 }}>
         {/* Add new */}
-        {isLoggedIn && <div style={{ display: 'flex', gap: 8, marginBottom: 24 }}>
-          <input
-            className="input"
-            placeholder="Type an ingredient..."
-            value={newStaple}
-            onChange={e => { setNewStaple(e.target.value); setDuplicateWarning(''); }}
-            onKeyDown={e => e.key === 'Enter' && !detecting && addStaple(newStaple)}
-            style={{ flex: 1 }}
-          />
-          <div style={{ position: 'relative' }}>
-            <select
+        {isLoggedIn && !bulkMode && (
+          <div style={{ display: 'flex', gap: 8, marginBottom: 24 }}>
+            <input
               className="input"
-              value={newCategory}
-              onChange={e => setNewCategory(e.target.value)}
-              style={{ width: 'auto', paddingRight: detecting ? 32 : 14 }}
-            >
-              {CATEGORIES.map(c => <option key={c}>{c}</option>)}
-            </select>
-            {detecting && (
-              <div style={{ position: 'absolute', right: 10, top: '50%', transform: 'translateY(-50%)', pointerEvents: 'none' }}>
-                <span className="spinner" style={{ width: 14, height: 14 }} />
-              </div>
-            )}
+              placeholder="Type an ingredient..."
+              value={newStaple}
+              onChange={e => { setNewStaple(e.target.value); setDuplicateWarning(''); }}
+              onKeyDown={e => e.key === 'Enter' && !detecting && addStaple(newStaple)}
+              style={{ flex: 1 }}
+            />
+            <div style={{ position: 'relative' }}>
+              <select
+                className="input"
+                value={newCategory}
+                onChange={e => setNewCategory(e.target.value)}
+                style={{ width: 'auto', paddingRight: detecting ? 32 : 14 }}
+              >
+                {CATEGORIES.map(c => <option key={c}>{c}</option>)}
+              </select>
+              {detecting && (
+                <div style={{ position: 'absolute', right: 10, top: '50%', transform: 'translateY(-50%)', pointerEvents: 'none' }}>
+                  <span className="spinner" style={{ width: 14, height: 14 }} />
+                </div>
+              )}
+            </div>
+            <button className="btn btn-primary" onClick={() => addStaple(newStaple)} disabled={!newStaple.trim() || detecting}>
+              <Plus size={16} />
+            </button>
           </div>
-          <button className="btn btn-primary" onClick={() => addStaple(newStaple)} disabled={!newStaple.trim() || detecting}>
-            <Plus size={16} />
-          </button>
-        </div>}
+        )}
 
         {duplicateWarning && (
           <p style={{ fontSize: '0.85rem', color: '#C0392B', marginTop: -16, marginBottom: 12 }}>
@@ -192,16 +222,32 @@ export function MyPantryPage({ showToast, isLoggedIn }) {
           </p>
         )}
 
-        {/* Search */}
+        {/* Search + bulk controls */}
         {staples.length > 0 && (
           <div style={{ marginBottom: 16 }}>
-            <input
-              className="input"
-              placeholder="Search pantry..."
-              value={search}
-              onChange={e => setSearch(e.target.value)}
-            />
-            {searchTerm && (
+            {!bulkMode && (
+              <div style={{ display: 'flex', gap: 8, alignItems: 'center' }}>
+                <input
+                  className="input"
+                  placeholder="Search pantry..."
+                  value={search}
+                  onChange={e => setSearch(e.target.value)}
+                  style={{ flex: 1 }}
+                />
+                {isLoggedIn && (
+                  <button
+                    className="btn btn-secondary btn-sm"
+                    onClick={() => { setBulkMode(true); setSearch(''); }}
+                    title="Remove multiple ingredients"
+                    style={{ whiteSpace: 'nowrap' }}
+                  >
+                    <Trash2 size={13} /> Remove Multiple
+                  </button>
+                )}
+              </div>
+            )}
+
+            {!bulkMode && searchTerm && (
               <p style={{ fontSize: '0.8rem', color: 'var(--ink-faint)', marginTop: 6 }}>
                 {filtered.length === 0 ? 'No matches' : `${filtered.length} result${filtered.length !== 1 ? 's' : ''}`}
                 {' · '}
@@ -210,13 +256,34 @@ export function MyPantryPage({ showToast, isLoggedIn }) {
                 </button>
               </p>
             )}
+
+            {bulkMode && (
+              <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', padding: '10px 14px', background: 'var(--sage-light)', borderRadius: 8, gap: 10 }}>
+                <span style={{ fontSize: '0.85rem', color: 'var(--sage)', fontWeight: 600 }}>
+                  {selected.size === 0 ? 'Tap ingredients to select' : `${selected.size} selected`}
+                </span>
+                <div style={{ display: 'flex', gap: 8 }}>
+                  <button
+                    className="btn btn-primary btn-sm"
+                    onClick={() => setConfirmBulkDelete(true)}
+                    disabled={selected.size === 0}
+                    style={{ background: '#C0392B', opacity: selected.size === 0 ? 0.5 : 1 }}
+                  >
+                    <Trash2 size={13} /> Remove {selected.size > 0 ? `(${selected.size})` : ''}
+                  </button>
+                  <button className="btn btn-secondary btn-sm" onClick={exitBulkMode}>
+                    Cancel
+                  </button>
+                </div>
+              </div>
+            )}
           </div>
         )}
 
         {loading ? (
           <div style={{ textAlign: 'center', padding: 20 }}><span className="spinner" /></div>
         ) : staples.length === 0 ? (
-          <p style={{ color: 'var(--ink-faint)', fontSize: '0.9rem' }}>No staples added yet. Add some above or use the defaults.</p>
+          <p style={{ color: 'var(--ink-faint)', fontSize: '0.9rem' }}>No ingredients added yet. Add some above or use the defaults.</p>
         ) : filtered.length === 0 ? (
           <p style={{ color: 'var(--ink-faint)', fontSize: '0.9rem' }}>Nothing in your pantry matches "{search}".</p>
         ) : (
@@ -227,16 +294,49 @@ export function MyPantryPage({ showToast, isLoggedIn }) {
                   {category} <span style={{ color: 'var(--border)', fontWeight: 400 }}>({items.length})</span>
                 </div>
                 <div style={{ display: 'flex', flexWrap: 'wrap', gap: 8 }}>
-                  {items.map(s => (
-                    <div key={s.id} style={{ display: 'flex', alignItems: 'center', gap: 6, background: 'var(--sage-light)', color: 'var(--sage)', padding: '4px 10px 4px 12px', borderRadius: 20, fontSize: '0.85rem' }}>
-                      {s.name}
-                      {isLoggedIn && (
-                        <button onClick={() => setConfirmDelete({ id: s.id, name: s.name })} style={{ background: 'none', border: 'none', cursor: 'pointer', color: 'var(--sage)', display: 'flex', alignItems: 'center', padding: 0 }}>
-                          <X size={12} />
-                        </button>
-                      )}
-                    </div>
-                  ))}
+                  {items.map(s => {
+                    const isSelected = selected.has(s.id);
+                    return (
+                      <div
+                        key={s.id}
+                        onClick={bulkMode ? () => toggleSelect(s.id) : undefined}
+                        style={{
+                          display: 'flex',
+                          alignItems: 'center',
+                          gap: 6,
+                          background: bulkMode && isSelected ? 'var(--sage)' : 'var(--sage-light)',
+                          color: bulkMode && isSelected ? '#fff' : 'var(--sage)',
+                          padding: '4px 10px 4px 12px',
+                          borderRadius: 20,
+                          fontSize: '0.85rem',
+                          cursor: bulkMode ? 'pointer' : 'default',
+                          border: bulkMode ? `2px solid ${isSelected ? 'var(--sage)' : 'transparent'}` : 'none',
+                          transition: 'background 0.15s, color 0.15s',
+                          userSelect: 'none',
+                        }}
+                      >
+                        {s.name}
+                        {/* Single-remove X (non-bulk mode only) */}
+                        {isLoggedIn && !bulkMode && (
+                          <button
+                            onClick={() => setConfirmDelete({ id: s.id, name: s.name })}
+                            style={{ background: 'none', border: 'none', cursor: 'pointer', color: 'var(--sage)', display: 'flex', alignItems: 'center', padding: 0 }}
+                          >
+                            <X size={12} />
+                          </button>
+                        )}
+                        {/* Checkmark indicator in bulk mode */}
+                        {bulkMode && (
+                          <span style={{ display: 'flex', alignItems: 'center', marginLeft: 2 }}>
+                            {isSelected
+                              ? <CheckSquare size={13} />
+                              : <Square size={13} style={{ opacity: 0.5 }} />
+                            }
+                          </span>
+                        )}
+                      </div>
+                    );
+                  })}
                 </div>
               </div>
             ))}
@@ -244,16 +344,38 @@ export function MyPantryPage({ showToast, isLoggedIn }) {
         )}
       </div>
 
+      {/* Single-remove confirm modal */}
       {confirmDelete && (
         <div className="modal-overlay" onClick={() => setConfirmDelete(null)}>
           <div className="modal" onClick={e => e.stopPropagation()} style={{ maxWidth: 380 }}>
-            <h3 style={{ fontFamily: 'Playfair Display, serif', marginBottom: 10 }}>Remove staple?</h3>
+            <h3 style={{ fontFamily: 'Playfair Display, serif', marginBottom: 10 }}>Remove ingredient?</h3>
             <p style={{ color: 'var(--ink-light)', marginBottom: 20, fontSize: '0.9rem' }}>
-              Remove <strong>{confirmDelete.name}</strong> from your pantry staples? It will start appearing on grocery lists.
+              Remove <strong>{confirmDelete.name}</strong> from your pantry? It will start appearing on grocery lists.
             </p>
             <div style={{ display: 'flex', gap: 8 }}>
-              <button className="btn btn-primary" onClick={confirmAndDelete} style={{ background: '#C0392B' }}>Remove</button>
+              <button className="btn btn-primary" onClick={confirmAndDelete} style={{ background: '#C0392B' }}>Remove Ingredient</button>
               <button className="btn btn-secondary" onClick={() => setConfirmDelete(null)}>Cancel</button>
+            </div>
+          </div>
+        </div>
+      )}
+
+      {/* Bulk-remove confirm modal */}
+      {confirmBulkDelete && (
+        <div className="modal-overlay" onClick={() => setConfirmBulkDelete(false)}>
+          <div className="modal" onClick={e => e.stopPropagation()} style={{ maxWidth: 400 }}>
+            <h3 style={{ fontFamily: 'Playfair Display, serif', marginBottom: 10 }}>Remove {selected.size} ingredient{selected.size !== 1 ? 's' : ''}?</h3>
+            <p style={{ color: 'var(--ink-light)', marginBottom: 12, fontSize: '0.9rem' }}>
+              These will be removed from your pantry and start appearing on grocery lists:
+            </p>
+            <ul style={{ fontSize: '0.85rem', color: 'var(--ink-light)', marginBottom: 20, paddingLeft: 20, maxHeight: 180, overflowY: 'auto' }}>
+              {staples.filter(s => selected.has(s.id)).map(s => (
+                <li key={s.id}>{s.name}</li>
+              ))}
+            </ul>
+            <div style={{ display: 'flex', gap: 8 }}>
+              <button className="btn btn-primary" onClick={deleteSelected} style={{ background: '#C0392B' }}>Remove Ingredients</button>
+              <button className="btn btn-secondary" onClick={() => setConfirmBulkDelete(false)}>Cancel</button>
             </div>
           </div>
         </div>
