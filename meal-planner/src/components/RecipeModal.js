@@ -404,6 +404,26 @@ export function RecipeModal({ recipe, onClose, onSaved, showToast, isLoggedIn: i
   const [draft, setDraft] = useState(null);
   const [saving, setSaving] = useState(false);
   const [generatingCard, setGeneratingCard] = useState(false);
+  const [uploadingPdf, setUploadingPdf] = useState(false);
+
+  async function handleSourcePdfUpload(e) {
+    const file = e.target.files[0];
+    if (!file || file.type !== 'application/pdf') return;
+    setUploadingPdf(true);
+    try {
+      const filename = `${Date.now()}-${file.name.replace(/[^a-zA-Z0-9._-]/g, '_')}`;
+      const { error } = await supabase.storage.from('recipe-pdfs').upload(filename, file, { contentType: 'application/pdf' });
+      if (error) throw error;
+      const { data: { publicUrl } } = supabase.storage.from('recipe-pdfs').getPublicUrl(filename);
+      setDraft(d => ({ ...d, source_url: publicUrl }));
+      showToast('PDF uploaded!', 'success');
+    } catch (err) {
+      showToast('Upload failed — make sure the recipe-pdfs bucket exists in Supabase.', 'error');
+    } finally {
+      setUploadingPdf(false);
+      e.target.value = '';
+    }
+  }
 
   useEffect(() => {
     document.body.style.overflow = 'hidden';
@@ -526,7 +546,16 @@ export function RecipeModal({ recipe, onClose, onSaved, showToast, isLoggedIn: i
             </div>
             <div className="form-group" style={{ gridColumn: '1 / -1' }}>
               <label className="label">Source (optional)</label>
-              <input className="input" placeholder="Instagram, YouTube, website URL, or any reference…" value={draft.source_url || ''} onChange={e => setDraft({ ...draft, source_url: e.target.value })} />
+              <div style={{ display: 'flex', gap: 8, alignItems: 'center' }}>
+                <input className="input" placeholder="Instagram, YouTube, website URL, or any reference…" value={draft.source_url || ''} onChange={e => setDraft({ ...draft, source_url: e.target.value })} style={{ flex: 1 }} />
+                <label title="Upload a PDF" style={{ display: 'flex', alignItems: 'center', justifyContent: 'center', width: 38, height: 38, flexShrink: 0, border: '1px solid var(--border)', borderRadius: 8, background: 'var(--warm-white)', cursor: uploadingPdf ? 'wait' : 'pointer', color: 'var(--terracotta)' }}>
+                  {uploadingPdf ? <span className="spinner" /> : <FileText size={16} />}
+                  <input type="file" accept="application/pdf" onChange={handleSourcePdfUpload} style={{ display: 'none' }} disabled={uploadingPdf} />
+                </label>
+              </div>
+              {draft.source_url && draft.source_url.includes('recipe-pdfs') && (
+                <p style={{ fontSize: '0.78rem', color: 'var(--ink-faint)', marginTop: 4 }}>📄 PDF attached</p>
+              )}
             </div>
           </div>
 
