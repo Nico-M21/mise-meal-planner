@@ -356,6 +356,10 @@ export function AddRecipePage({ onSaved, showToast }) {
                   {CUISINES.map(c => <option key={c} value={c}>{c}</option>)}
                 </select>
               </div>
+              <div className="form-group" style={{ gridColumn: '1 / -1' }}>
+                <label className="label">Source (optional)</label>
+                <input className="input" placeholder="Instagram, YouTube, website URL, or any reference…" value={recipe.source_url} onChange={e => setRecipe({ ...recipe, source_url: e.target.value })} />
+              </div>
             </div>
           </div>
 
