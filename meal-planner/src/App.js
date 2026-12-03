@@ -57,7 +57,7 @@ export default function App() {
           <img src="/logo.png" alt="Mise logo" className="nav-logo-img" />
           <div>
             Monroig
-            <span>family meal planner</span>
+            <span>meal planner</span>
           </div>
         </div>
         <div className="nav-links">
