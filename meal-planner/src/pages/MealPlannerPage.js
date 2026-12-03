@@ -273,8 +273,8 @@ export function MealPlannerPage({ showToast, pendingRecipe, onPendingClear }) {
       )}
 
       {/* 7-day grid */}
-      <div style={{ overflowX: 'auto', marginBottom: 24 }}>
-        <div style={{ display: 'grid', gridTemplateColumns: 'repeat(7, minmax(150px, 1fr))', gap: 10, minWidth: 700 }}>
+      <div style={{ marginBottom: 24 }}>
+        <div style={{ display: 'grid', gridTemplateColumns: 'repeat(7, 1fr)', gap: 10 }}>
           {DAYS.map((day, dayIdx) => {
             const dayMeals = meals.filter(m => m.day === day);
             const isToday = new Date().toLocaleDateString('en-US', { weekday: 'long' }) === day;
