@@ -54,6 +54,7 @@ export default function App() {
     <div className="app-shell">
       <nav className="nav">
         <div className="nav-logo">
+          <img src="/logo.png" alt="Mise logo" className="nav-logo-img" />
           Monroig
           <span>family meal planner</span>
         </div>
@@ -81,6 +82,10 @@ export default function App() {
         {page === 'add' && isLoggedIn && <AddRecipePage onSaved={handleRecipeSaved} showToast={showToast} />}
         {page === 'settings' && <MyPantryPage showToast={showToast} isLoggedIn={isLoggedIn} />}
       </main>
+
+      <footer className="app-footer">
+        <img src="/logo.png" alt="Mise" className="footer-logo" />
+      </footer>
 
       {showLogin && <LoginModal onClose={() => setShowLogin(false)} onSuccess={handlePinSuccess} />}
       <Toast toast={toast} />

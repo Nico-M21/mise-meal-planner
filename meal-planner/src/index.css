@@ -109,6 +109,16 @@ input, textarea, select {
   color: var(--terracotta);
   font-style: italic;
   letter-spacing: -0.5px;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+
+.nav-logo-img {
+  height: 36px;
+  width: 36px;
+  object-fit: contain;
+  flex-shrink: 0;
 }
 
 .nav-logo span {
@@ -403,6 +413,28 @@ input, textarea, select {
   display: contents;
 }
 
+/* Footer */
+.app-footer {
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  padding: 32px 0 40px;
+  border-top: 1px solid var(--border);
+  margin-top: 16px;
+}
+
+.footer-logo {
+  height: 40px;
+  width: 40px;
+  object-fit: contain;
+  opacity: 0.35;
+  transition: opacity 0.2s;
+}
+
+.footer-logo:hover {
+  opacity: 0.6;
+}
+
 /* ===== MOBILE RESPONSIVE ===== */
 @media (max-width: 640px) {
   /* Nav */
@@ -567,6 +599,16 @@ input, textarea, select {
   /* Grocery list */
   .grocery-category {
     break-inside: avoid;
+  }
+
+  /* Footer */
+  .app-footer {
+    padding-bottom: max(32px, env(safe-area-inset-bottom));
+  }
+
+  .footer-logo {
+    height: 32px;
+    width: 32px;
   }
 }
 
