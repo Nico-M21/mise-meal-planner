@@ -55,8 +55,10 @@ export default function App() {
       <nav className="nav">
         <div className="nav-logo">
           <img src="/logo.png" alt="Mise logo" className="nav-logo-img" />
-          Monroig
-          <span>family meal planner</span>
+          <div>
+            Monroig
+            <span>family meal planner</span>
+          </div>
         </div>
         <div className="nav-links">
           {visibleNavItems.map(({ key, label, icon: Icon }) => (
