@@ -1,5 +1,5 @@
 import React, { useState, useEffect } from 'react';
-import { Shuffle, BookOpen, Check, ChevronDown, ChevronUp, ShoppingCart, Bookmark } from 'lucide-react';
+import { Shuffle, BookOpen, Check, ChevronDown, ChevronUp, ShoppingCart, Bookmark, Eye, ArrowLeft } from 'lucide-react';
 import { supabase } from '../lib/supabase';
 import { suggestMeals, swapMeal, buildGroceryList } from '../lib/ai';
 import { RecipeModal } from '../components/RecipeModal';
@@ -32,6 +32,8 @@ export function MealPlannerPage({ showToast, pendingRecipe, onPendingClear }) {
   const [pickingFor, setPickingFor] = useState(null); // index or 'add'
   const [expandedMeal, setExpandedMeal] = useState(null);
   const [addMode, setAddMode] = useState(false); // adding vs swapping
+  const [pickerCuisine, setPickerCuisine] = useState('All');
+  const [viewingRecipe, setViewingRecipe] = useState(null);
 
   useEffect(() => {
     supabase.from('recipes').select('*').then(({ data }) => setSavedRecipes(data || []));
@@ -107,12 +109,29 @@ export function MealPlannerPage({ showToast, pendingRecipe, onPendingClear }) {
     showToast(`Added ${recipe.title}`, 'success');
   }
 
+  function handleRemoveOneFromPicker(recipeId) {
+    setMeals(prev => {
+      const idx = [...prev].map(m => m.saved_recipe_id).lastIndexOf(recipeId);
+      if (idx === -1) return prev;
+      return prev.filter((_, i) => i !== idx);
+    });
+  }
+
+  function closePicker() {
+    setPickingFor(null);
+    setRecipeSearch('');
+    setPickerCuisine('All');
+    setViewingRecipe(null);
+  }
+
   function handlePickYourOwn() {
     setMeals([]);
     setStep('plan');
     setAddMode(true);
     setPickingFor('add');
     setRecipeSearch('');
+    setPickerCuisine('All');
+    setViewingRecipe(null);
   }
 
   // Add pending recipe from recipe book
@@ -282,7 +301,7 @@ export function MealPlannerPage({ showToast, pendingRecipe, onPendingClear }) {
           </div>
           <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap' }}>
             <button className="btn btn-secondary" onClick={() => setStep('form')}>← Back</button>
-            <button className="btn btn-secondary" onClick={() => { setAddMode(true); setPickingFor('add'); }}>+ Add meal</button>
+            <button className="btn btn-secondary" onClick={() => { setAddMode(true); setPickingFor('add'); setPickerCuisine('All'); setViewingRecipe(null); }}>+ Add meal</button>
             <button className="btn btn-primary" onClick={buildList}><ShoppingCart size={16} /> Grocery List</button>
           </div>
         </div>
@@ -336,7 +355,7 @@ export function MealPlannerPage({ showToast, pendingRecipe, onPendingClear }) {
                   {swapping === i ? <span className="spinner" /> : <Shuffle size={13} />}
                   New suggestion
                 </button>
-                <button className="btn btn-secondary btn-sm" onClick={() => { setAddMode(false); setPickingFor(i); }}>
+                <button className="btn btn-secondary btn-sm" onClick={() => { setAddMode(false); setPickingFor(i); setPickerCuisine('All'); setViewingRecipe(null); }}>
                   <BookOpen size={13} /> Swap from saved
                 </button>
                 <button className="btn btn-ghost btn-sm" onClick={() => removeMeal(i)} style={{ color: '#C0392B', marginLeft: 'auto' }}>
@@ -353,97 +372,195 @@ export function MealPlannerPage({ showToast, pendingRecipe, onPendingClear }) {
         </div>
 
         {/* Pick / Add modal */}
-        {pickingFor !== null && (
-          <div className="modal-overlay" onClick={() => { setPickingFor(null); setRecipeSearch(''); }}>
-            <div className="modal" onClick={e => e.stopPropagation()}>
-              <div className="modal-header">
-                <div>
-                  <h2 className="modal-title">{addMode ? 'Add Recipes' : 'Swap Recipe'}</h2>
-                  {addMode && meals.length > 0 && (
-                    <p style={{ fontSize: '0.8rem', color: 'var(--terracotta)', margin: '2px 0 0', fontWeight: 600 }}>
-                      {meals.length} added so far
-                    </p>
-                  )}
-                </div>
-                <div style={{ display: 'flex', gap: 8, alignItems: 'center' }}>
-                  {addMode && (
-                    <button className="btn btn-primary btn-sm" onClick={() => { setPickingFor(null); setRecipeSearch(''); }}>
-                      Done
-                    </button>
-                  )}
-                  <button className="btn btn-ghost" onClick={() => { setPickingFor(null); setRecipeSearch(''); }}>✕</button>
-                </div>
-              </div>
+        {pickingFor !== null && (() => {
+          const pickerCuisines = ['All', ...Array.from(new Set(savedRecipes.map(r => r.cuisine).filter(Boolean))).sort()];
+          const filtered = savedRecipes.filter(r => {
+            const matchesCuisine = pickerCuisine === 'All' || r.cuisine === pickerCuisine;
+            const matchesSearch = !recipeSearch || r.title.toLowerCase().includes(recipeSearch.toLowerCase());
+            return matchesCuisine && matchesSearch;
+          });
 
-              <input
-                className="input"
-                placeholder="Search recipes…"
-                value={recipeSearch}
-                onChange={e => setRecipeSearch(e.target.value)}
-                style={{ marginBottom: 14 }}
-                autoFocus
-              />
+          return (
+            <div className="modal-overlay" onClick={closePicker}>
+              <div className="modal" onClick={e => e.stopPropagation()} style={{ display: 'flex', flexDirection: 'column', maxHeight: '90vh' }}>
 
-              {wishlistRecipes.length > 0 && !recipeSearch && (
-                <div style={{ marginBottom: 16 }}>
-                  <p style={{ fontSize: '0.78rem', fontWeight: 600, color: 'var(--terracotta)', letterSpacing: '1px', textTransform: 'uppercase', marginBottom: 8 }}>
-                    ♥ Your Wishlist
-                  </p>
-                  <div style={{ display: 'flex', flexDirection: 'column', gap: 6 }}>
-                    {wishlistRecipes.map(r => {
-                      const alreadyAdded = meals.some(m => m.saved_recipe_id === r.id);
-                      return (
-                        <button key={r.id}
-                          onClick={() => addMode ? handleAddFromPicker(r) : handleSwapSaved(pickingFor, r)}
-                          style={{ background: 'var(--terracotta-pale)', border: `1px solid ${alreadyAdded ? 'var(--terracotta)' : 'var(--terracotta-light)'}`, borderRadius: 8, padding: '10px 14px', textAlign: 'left', cursor: 'pointer', display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
-                          <div>
-                            <div style={{ fontWeight: 500, fontSize: '0.9rem' }}>{r.title}</div>
-                            <div style={{ fontSize: '0.78rem', color: 'var(--ink-faint)' }}>{r.cuisine} · {(r.prep_time || 0) + (r.cook_time || 0)}m</div>
+                {/* Recipe detail view */}
+                {viewingRecipe ? (
+                  <>
+                    <div className="modal-header">
+                      <button className="btn btn-ghost btn-sm" onClick={() => setViewingRecipe(null)} style={{ display: 'flex', alignItems: 'center', gap: 6 }}>
+                        <ArrowLeft size={14} /> Back
+                      </button>
+                      <button className="btn btn-ghost" onClick={closePicker}>✕</button>
+                    </div>
+                    <div style={{ overflowY: 'auto', flex: 1, paddingBottom: 8 }}>
+                      <h2 style={{ fontFamily: 'Playfair Display, serif', fontSize: '1.3rem', marginBottom: 6 }}>{viewingRecipe.title}</h2>
+                      <div style={{ display: 'flex', gap: 6, flexWrap: 'wrap', marginBottom: 10 }}>
+                        {viewingRecipe.cuisine && <span className="tag tag-cuisine">{viewingRecipe.cuisine}</span>}
+                        {viewingRecipe.cook_time && <span className="tag tag-time">{viewingRecipe.cook_time}m</span>}
+                        {viewingRecipe.protein && <span className="tag tag-protein">{viewingRecipe.protein}</span>}
+                        {viewingRecipe.servings && <span className="tag">{viewingRecipe.servings} servings</span>}
+                      </div>
+                      {viewingRecipe.description && (
+                        <p style={{ fontSize: '0.88rem', color: 'var(--ink-light)', lineHeight: 1.6, marginBottom: 14 }}>{viewingRecipe.description}</p>
+                      )}
+                      {viewingRecipe.ingredients?.length > 0 && (
+                        <>
+                          <p style={{ fontSize: '0.78rem', fontWeight: 600, color: 'var(--ink-faint)', letterSpacing: '1px', textTransform: 'uppercase', marginBottom: 8 }}>Ingredients</p>
+                          <div style={{ display: 'flex', flexDirection: 'column', gap: 4, marginBottom: 16 }}>
+                            {viewingRecipe.ingredients.map((ing, i) => (
+                              <span key={i} style={{ fontSize: '0.85rem', color: 'var(--ink-light)' }}>· {ing.amount} {ing.unit} {ing.name}</span>
+                            ))}
                           </div>
-                          {alreadyAdded ? <Check size={14} style={{ color: 'var(--terracotta)' }} /> : <span style={{ fontSize: '0.78rem', color: 'var(--terracotta)' }}>+ Add</span>}
-                        </button>
-                      );
-                    })}
-                  </div>
-                  <div className="divider" />
-                </div>
-              )}
-
-              <p style={{ fontSize: '0.78rem', fontWeight: 600, color: 'var(--ink-faint)', letterSpacing: '1px', textTransform: 'uppercase', marginBottom: 8 }}>
-                {recipeSearch ? 'Results' : 'All Saved Recipes'}
-              </p>
-              {savedRecipes.length === 0 ? (
-                <p style={{ color: 'var(--ink-faint)' }}>No saved recipes yet.</p>
-              ) : (() => {
-                const filtered = savedRecipes.filter(r =>
-                  !recipeSearch || r.title.toLowerCase().includes(recipeSearch.toLowerCase())
-                );
-                return filtered.length === 0 ? (
-                  <p style={{ color: 'var(--ink-faint)', fontSize: '0.85rem' }}>No matches.</p>
+                        </>
+                      )}
+                      {viewingRecipe.instructions?.length > 0 && (
+                        <>
+                          <p style={{ fontSize: '0.78rem', fontWeight: 600, color: 'var(--ink-faint)', letterSpacing: '1px', textTransform: 'uppercase', marginBottom: 8 }}>Instructions</p>
+                          <ol style={{ paddingLeft: 20, display: 'flex', flexDirection: 'column', gap: 8 }}>
+                            {viewingRecipe.instructions.map((step, i) => (
+                              <li key={i} style={{ fontSize: '0.85rem', color: 'var(--ink-light)', lineHeight: 1.5 }}>{step}</li>
+                            ))}
+                          </ol>
+                        </>
+                      )}
+                    </div>
+                    <div style={{ paddingTop: 12, borderTop: '1px solid var(--border)', marginTop: 8 }}>
+                      <button className="btn btn-primary" style={{ width: '100%', justifyContent: 'center' }}
+                        onClick={() => { addMode ? handleAddFromPicker(viewingRecipe) : handleSwapSaved(pickingFor, viewingRecipe); setViewingRecipe(null); }}>
+                        + Add to plan
+                      </button>
+                    </div>
+                  </>
                 ) : (
-                  <div style={{ display: 'flex', flexDirection: 'column', gap: 6 }}>
-                    {filtered.map(r => {
-                      const alreadyAdded = addMode && meals.some(m => m.saved_recipe_id === r.id);
-                      return (
-                        <button key={r.id}
-                          onClick={() => addMode ? handleAddFromPicker(r) : handleSwapSaved(pickingFor, r)}
-                          style={{ background: alreadyAdded ? 'var(--sage-pale, #f0f4f0)' : 'var(--cream)', border: `1px solid ${alreadyAdded ? 'var(--sage)' : 'var(--border)'}`, borderRadius: 8, padding: '10px 14px', textAlign: 'left', cursor: 'pointer', display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
-                          <div>
-                            <div style={{ fontWeight: 500, fontSize: '0.9rem' }}>{r.title}</div>
-                            <div style={{ fontSize: '0.78rem', color: 'var(--ink-faint)' }}>{r.cuisine} · {(r.prep_time || 0) + (r.cook_time || 0)}m</div>
-                          </div>
-                          {alreadyAdded
-                            ? <Check size={14} style={{ color: 'var(--sage)' }} />
-                            : <span style={{ fontSize: '0.78rem', color: 'var(--ink-faint)' }}>+ Add</span>}
+                  <>
+                    {/* Normal picker view */}
+                    <div className="modal-header" style={{ flexShrink: 0 }}>
+                      <div>
+                        <h2 className="modal-title">{addMode ? 'Add Recipes' : 'Swap Recipe'}</h2>
+                        {addMode && meals.length > 0 && (
+                          <p style={{ fontSize: '0.8rem', color: 'var(--terracotta)', margin: '2px 0 0', fontWeight: 600 }}>
+                            {meals.length} meal{meals.length !== 1 ? 's' : ''} added
+                          </p>
+                        )}
+                      </div>
+                      <div style={{ display: 'flex', gap: 8, alignItems: 'center' }}>
+                        {addMode && (
+                          <button className="btn btn-primary btn-sm" onClick={closePicker}>Done</button>
+                        )}
+                        <button className="btn btn-ghost" onClick={closePicker}>✕</button>
+                      </div>
+                    </div>
+
+                    {/* Cuisine filter chips */}
+                    <div style={{ display: 'flex', gap: 6, overflowX: 'auto', paddingBottom: 10, flexShrink: 0, scrollbarWidth: 'none' }}>
+                      {pickerCuisines.map(c => (
+                        <button key={c} onClick={() => setPickerCuisine(c)}
+                          style={{ flexShrink: 0, padding: '5px 12px', borderRadius: 20, border: `1px solid ${pickerCuisine === c ? 'var(--terracotta)' : 'var(--border)'}`, background: pickerCuisine === c ? 'var(--terracotta)' : 'var(--cream)', color: pickerCuisine === c ? 'white' : 'var(--ink-light)', fontSize: '0.8rem', cursor: 'pointer', fontWeight: pickerCuisine === c ? 600 : 400 }}>
+                          {c}
                         </button>
-                      );
-                    })}
-                  </div>
-                );
-              })()}
+                      ))}
+                    </div>
+
+                    <input
+                      className="input"
+                      placeholder="Search by name…"
+                      value={recipeSearch}
+                      onChange={e => setRecipeSearch(e.target.value)}
+                      style={{ marginBottom: 12, flexShrink: 0 }}
+                    />
+
+                    <div style={{ overflowY: 'auto', flex: 1 }}>
+                      {wishlistRecipes.length > 0 && !recipeSearch && pickerCuisine === 'All' && (
+                        <div style={{ marginBottom: 16 }}>
+                          <p style={{ fontSize: '0.78rem', fontWeight: 600, color: 'var(--terracotta)', letterSpacing: '1px', textTransform: 'uppercase', marginBottom: 8 }}>
+                            ♥ Your Wishlist
+                          </p>
+                          <div style={{ display: 'flex', flexDirection: 'column', gap: 6 }}>
+                            {wishlistRecipes.map(r => {
+                              const count = meals.filter(m => m.saved_recipe_id === r.id).length;
+                              return (
+                                <div key={r.id} style={{ background: 'var(--terracotta-pale)', border: `1px solid ${count > 0 ? 'var(--terracotta)' : 'var(--terracotta-light)'}`, borderRadius: 8, padding: '10px 14px', display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: 8 }}>
+                                  <div style={{ flex: 1, cursor: 'pointer', minWidth: 0 }} onClick={() => addMode ? handleAddFromPicker(r) : handleSwapSaved(pickingFor, r)}>
+                                    <div style={{ fontWeight: 500, fontSize: '0.9rem', whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>{r.title}</div>
+                                    <div style={{ fontSize: '0.78rem', color: 'var(--ink-faint)' }}>{r.cuisine} · {(r.prep_time || 0) + (r.cook_time || 0)}m</div>
+                                  </div>
+                                  <div style={{ display: 'flex', alignItems: 'center', gap: 6, flexShrink: 0 }}>
+                                    <button onClick={() => setViewingRecipe(r)} style={{ background: 'none', border: 'none', cursor: 'pointer', color: 'var(--ink-faint)', padding: 4, display: 'flex' }} title="View recipe">
+                                      <Eye size={14} />
+                                    </button>
+                                    {addMode && count > 0 ? (
+                                      <div style={{ display: 'flex', alignItems: 'center', gap: 4 }}>
+                                        <button onClick={e => { e.stopPropagation(); handleRemoveOneFromPicker(r.id); }}
+                                          style={{ width: 26, height: 26, borderRadius: '50%', border: '1px solid var(--border)', background: 'white', cursor: 'pointer', display: 'flex', alignItems: 'center', justifyContent: 'center', fontSize: '0.9rem', lineHeight: 1 }}>−</button>
+                                        <span style={{ minWidth: 18, textAlign: 'center', fontWeight: 700, fontSize: '0.9rem', color: 'var(--terracotta)' }}>{count}</span>
+                                        <button onClick={() => handleAddFromPicker(r)}
+                                          style={{ width: 26, height: 26, borderRadius: '50%', border: 'none', background: 'var(--terracotta)', cursor: 'pointer', display: 'flex', alignItems: 'center', justifyContent: 'center', fontSize: '0.9rem', color: 'white', lineHeight: 1 }}>+</button>
+                                      </div>
+                                    ) : (
+                                      <button onClick={() => addMode ? handleAddFromPicker(r) : handleSwapSaved(pickingFor, r)}
+                                        style={{ padding: '4px 10px', borderRadius: 6, border: '1px solid var(--terracotta)', background: 'none', color: 'var(--terracotta)', fontSize: '0.78rem', cursor: 'pointer', fontWeight: 600 }}>
+                                        + Add
+                                      </button>
+                                    )}
+                                  </div>
+                                </div>
+                              );
+                            })}
+                          </div>
+                          <div className="divider" />
+                        </div>
+                      )}
+
+                      <p style={{ fontSize: '0.78rem', fontWeight: 600, color: 'var(--ink-faint)', letterSpacing: '1px', textTransform: 'uppercase', marginBottom: 8 }}>
+                        {recipeSearch || pickerCuisine !== 'All' ? `Results (${filtered.length})` : `All Saved Recipes (${savedRecipes.length})`}
+                      </p>
+                      {savedRecipes.length === 0 ? (
+                        <p style={{ color: 'var(--ink-faint)' }}>No saved recipes yet.</p>
+                      ) : filtered.length === 0 ? (
+                        <p style={{ color: 'var(--ink-faint)', fontSize: '0.85rem' }}>No matches.</p>
+                      ) : (
+                        <div style={{ display: 'flex', flexDirection: 'column', gap: 6 }}>
+                          {filtered.map(r => {
+                            const count = addMode ? meals.filter(m => m.saved_recipe_id === r.id).length : 0;
+                            return (
+                              <div key={r.id}
+                                style={{ background: count > 0 ? 'var(--sage-pale, #f0f4f0)' : 'var(--cream)', border: `1px solid ${count > 0 ? 'var(--sage)' : 'var(--border)'}`, borderRadius: 8, padding: '10px 14px', display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: 8 }}>
+                                <div style={{ flex: 1, cursor: 'pointer', minWidth: 0 }} onClick={() => addMode ? handleAddFromPicker(r) : handleSwapSaved(pickingFor, r)}>
+                                  <div style={{ fontWeight: 500, fontSize: '0.9rem', whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>{r.title}</div>
+                                  <div style={{ fontSize: '0.78rem', color: 'var(--ink-faint)' }}>{r.cuisine} · {(r.prep_time || 0) + (r.cook_time || 0)}m</div>
+                                </div>
+                                <div style={{ display: 'flex', alignItems: 'center', gap: 6, flexShrink: 0 }}>
+                                  <button onClick={() => setViewingRecipe(r)} style={{ background: 'none', border: 'none', cursor: 'pointer', color: 'var(--ink-faint)', padding: 4, display: 'flex' }} title="View recipe">
+                                    <Eye size={14} />
+                                  </button>
+                                  {addMode && count > 0 ? (
+                                    <div style={{ display: 'flex', alignItems: 'center', gap: 4 }}>
+                                      <button onClick={e => { e.stopPropagation(); handleRemoveOneFromPicker(r.id); }}
+                                        style={{ width: 26, height: 26, borderRadius: '50%', border: '1px solid var(--border)', background: 'white', cursor: 'pointer', display: 'flex', alignItems: 'center', justifyContent: 'center', fontSize: '0.9rem', lineHeight: 1 }}>−</button>
+                                      <span style={{ minWidth: 18, textAlign: 'center', fontWeight: 700, fontSize: '0.9rem', color: 'var(--sage)' }}>{count}</span>
+                                      <button onClick={() => handleAddFromPicker(r)}
+                                        style={{ width: 26, height: 26, borderRadius: '50%', border: 'none', background: 'var(--sage)', cursor: 'pointer', display: 'flex', alignItems: 'center', justifyContent: 'center', fontSize: '0.9rem', color: 'white', lineHeight: 1 }}>+</button>
+                                    </div>
+                                  ) : (
+                                    <button onClick={() => addMode ? handleAddFromPicker(r) : handleSwapSaved(pickingFor, r)}
+                                      style={{ padding: '4px 10px', borderRadius: 6, border: '1px solid var(--border)', background: 'none', color: 'var(--ink-light)', fontSize: '0.78rem', cursor: 'pointer' }}>
+                                      {addMode ? '+ Add' : 'Swap'}
+                                    </button>
+                                  )}
+                                </div>
+                              </div>
+                            );
+                          })}
+                        </div>
+                      )}
+                    </div>
+                  </>
+                )}
+              </div>
             </div>
-          </div>
-        )}
+          );
+        })()}
       </div>
     );
   }
