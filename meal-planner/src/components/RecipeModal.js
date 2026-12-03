@@ -394,6 +394,16 @@ function toggle(el) {
   if (win) {
     win.document.write(html);
     win.document.close();
+  } else {
+    // Popup was blocked — fall back to a blob URL the user can open themselves
+    const blob = new Blob([html], { type: 'text/html' });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement('a');
+    a.href = url;
+    a.target = '_blank';
+    a.rel = 'noopener noreferrer';
+    a.click();
+    setTimeout(() => URL.revokeObjectURL(url), 10000);
   }
 }
 

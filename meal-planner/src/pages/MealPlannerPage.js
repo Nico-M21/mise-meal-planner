@@ -1,5 +1,5 @@
-import React, { useState, useEffect } from 'react';
-import { BookOpen, Check, ChevronDown, ChevronUp, ShoppingCart, Bookmark, Eye, ArrowLeft, Shuffle, X } from 'lucide-react';
+import React, { useState, useEffect, useMemo } from 'react';
+import { ChevronDown, ChevronUp, ShoppingCart, Bookmark, Eye, ArrowLeft, Shuffle, X } from 'lucide-react';
 import { supabase } from '../lib/supabase';
 import { swapMeal, buildGroceryList } from '../lib/ai';
 
@@ -19,8 +19,6 @@ function getWeekDates() {
     return d;
   });
 }
-
-const WEEK_DATES = getWeekDates();
 
 function formatDayLabel(date) {
   return date.toLocaleDateString('en-US', { month: 'short', day: 'numeric' }); // "Dec 3"
@@ -47,10 +45,12 @@ export function MealPlannerPage({ showToast, pendingRecipe, onPendingClear }) {
   const [groceryList, setGroceryList] = useState({});
   const [checkedItems, setCheckedItems] = useState({});
 
+  // Week dates — computed once per render cycle, refreshes on page revisit
+  const WEEK_DATES = useMemo(() => getWeekDates(), []);
+
   // Picker modal
   const [pickingFor, setPickingFor] = useState(null); // day name string
   const [recipeSearch, setRecipeSearch] = useState('');
-  const [pickerCuisine, setPickerCuisine] = useState('All');
   const [viewingRecipe, setViewingRecipe] = useState(null);
 
   // Card state
@@ -133,7 +133,6 @@ export function MealPlannerPage({ showToast, pendingRecipe, onPendingClear }) {
   function closePicker() {
     setPickingFor(null);
     setRecipeSearch('');
-    setPickerCuisine('All');
     setViewingRecipe(null);
   }
 
@@ -166,16 +165,20 @@ export function MealPlannerPage({ showToast, pendingRecipe, onPendingClear }) {
   async function saveMealPlan() {
     try {
       const week = new Date().toISOString().split('T')[0];
-      await supabase.from('meal_plans').insert(
-        meals.map(m => ({
-          week_of: week,
-          day: m.day,
-          meal_type: 'dinner',
-          recipe_title: m.title,
-          recipe_id: m.saved_recipe_id || null,
-          servings: m.targetServings,
-        }))
-      );
+      // Delete existing rows for this week before inserting to prevent duplicates
+      await supabase.from('meal_plans').delete().eq('week_of', week);
+      if (meals.length > 0) {
+        await supabase.from('meal_plans').insert(
+          meals.map(m => ({
+            week_of: week,
+            day: m.day,
+            meal_type: 'dinner',
+            recipe_title: m.title,
+            recipe_id: m.saved_recipe_id || null,
+            servings: m.targetServings,
+          }))
+        );
+      }
       showToast('Meal plan saved!', 'success');
     } catch {
       showToast('Could not save plan.', 'error');

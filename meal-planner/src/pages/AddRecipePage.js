@@ -47,19 +47,6 @@ export function AddRecipePage({ onSaved, showToast }) {
     setLoading(false);
   }
 
-  async function handlePasteExtract() {
-    if (!pasteText.trim()) return;
-    setLoading(true);
-    try {
-
-      const extracted = await extractRecipeFromText(pasteText.trim());
-      setRecipe({ ...BLANK_RECIPE, ...extracted, source_url: urlInput.trim() });
-    } catch (e) {
-      showToast('Could not extract recipe. Try manual entry.', 'error');
-    }
-    setLoading(false);
-  }
-
   async function handleFileUpload(e) {
     const file = e.target.files[0];
     if (!file) return;
