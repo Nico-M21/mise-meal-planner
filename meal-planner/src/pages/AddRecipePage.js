@@ -194,7 +194,7 @@ export function AddRecipePage({ onSaved, showToast }) {
           <h1 className="page-title">Add a Recipe</h1>
           <p className="page-subtitle">Import from the web, upload a photo or PDF, or type it in</p>
         </div>
-        <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(160px, 1fr))', gap: 16, maxWidth: 600 }}>
+        <div style={{ display: 'grid', gridTemplateColumns: 'repeat(4, 1fr)', gap: 16, maxWidth: 760 }}>
           {[
             { key: 'url', icon: <Link2 size={28} />, label: 'From a Website', sub: 'Copy & paste recipe text' },
             { key: 'upload', icon: <Upload size={28} />, label: 'Upload Photo or PDF', sub: 'AI extracts the recipe' },
