@@ -4,7 +4,6 @@ import { supabase } from '../lib/supabase';
 import { RecipeCard } from '../components/RecipeCard';
 import { RecipeModal } from '../components/RecipeModal';
 
-const CUISINES = ['All Cuisines', 'American', 'Mexican', 'Italian', 'Asian', 'Indian', 'Mediterranean', 'French', 'Greek', 'Other'];
 const SORTS = [
   { label: 'By Cuisine', value: 'by-cuisine' },
   { label: 'Newest', value: 'newest' },
@@ -57,7 +56,6 @@ export function RecipeBookPage({ refreshTrigger, showToast, onAddToPlan, isLogge
   const [wishlist, setWishlist] = useState(new Set());
   const [loading, setLoading] = useState(true);
   const [query, setQuery] = useState('');
-  const [cuisineFilter, setCuisineFilter] = useState('All Cuisines');
   const [selectedRecipe, setSelectedRecipe] = useState(null);
   const [aiResults, setAiResults] = useState(null);
   const [aiLoading, setAiLoading] = useState(false);
@@ -174,8 +172,7 @@ export function RecipeBookPage({ refreshTrigger, showToast, onAddToPlan, isLogge
       r.description?.toLowerCase().includes(query.toLowerCase())
     );
   }
-  if (cuisineFilter !== 'All Cuisines') filtered = filtered.filter(r => r.cuisine === cuisineFilter);
-  if (pantryFilter) filtered = filtered.filter(r => hasAllIngredients(r));
+if (pantryFilter) filtered = filtered.filter(r => hasAllIngredients(r));
   if (proteinFilter !== 'all') {
     const pt = PROTEIN_TYPES.find(p => p.value === proteinFilter);
     if (pt) filtered = filtered.filter(r => recipeHasProtein(r, pt.keywords));
@@ -234,9 +231,6 @@ export function RecipeBookPage({ refreshTrigger, showToast, onAddToPlan, isLogge
 
         <div className="filter-row" style={{ display: 'flex', gap: 10, marginBottom: 0, flexWrap: 'wrap', alignItems: 'center' }}>
         <div className="filter-dropdowns">
-          <select className="input" value={cuisineFilter} onChange={e => setCuisineFilter(e.target.value)} style={{ width: 'auto' }}>
-            {CUISINES.map(c => <option key={c}>{c}</option>)}
-          </select>
           <select className="input" value={proteinFilter} onChange={e => setProteinFilter(e.target.value)} style={{ width: 'auto' }}>
             {PROTEIN_TYPES.map(p => <option key={p.value} value={p.value}>{p.label}</option>)}
           </select>
