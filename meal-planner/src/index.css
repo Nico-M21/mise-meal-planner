@@ -419,7 +419,7 @@ input, textarea, select {
   top: 70px;
   z-index: 50;
   background: var(--cream);
-  padding: 14px 0 12px;
+  padding: 14px 16px 12px;
   margin-top: -14px;
   box-shadow: 0 4px 12px -4px rgba(28,25,23,0.08);
 }
