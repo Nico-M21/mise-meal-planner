@@ -51,15 +51,7 @@ export async function extractRecipeFromUrl(url) {
   return data;
 }
 
-export async function extractRecipeFromImage(base64Image, mediaType) {
-  const response = await fetchWithTimeout(ANTHROPIC_API, {
-    method: 'POST',
-    headers: { 'Content-Type': 'application/json' },
-    body: JSON.stringify({
-      model: MODEL,
-      max_tokens: MAX_TOKENS,
-      system: `You are a recipe extraction assistant. Extract recipe data from the provided image and return ONLY a valid JSON object with no markdown, no backticks, no explanation. Structure:
-{
+const RECIPE_JSON_SCHEMA = `{
   "title": string,
   "description": string,
   "prep_time": number (minutes),
@@ -69,12 +61,43 @@ export async function extractRecipeFromImage(base64Image, mediaType) {
   "tags": string[],
   "ingredients": [{"name": string, "amount": string, "unit": string, "category": string}],
   "steps": [{"order": number, "instruction": string}]
-}`,
+}`;
+
+export async function extractRecipeFromImage(base64Image, mediaType) {
+  const response = await fetchWithTimeout(ANTHROPIC_API, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({
+      model: MODEL,
+      max_tokens: MAX_TOKENS,
+      system: `You are a recipe extraction assistant. Extract recipe data from the provided image and return ONLY a valid JSON object with no markdown, no backticks, no explanation. Structure:\n${RECIPE_JSON_SCHEMA}`,
       messages: [{
         role: 'user',
         content: [
           { type: 'image', source: { type: 'base64', media_type: mediaType, data: base64Image } },
           { type: 'text', text: 'Extract the recipe from this image.' }
+        ]
+      }],
+    }),
+  });
+  if (!response.ok) throw new Error(`API error: ${response.status}`);
+  const data = await response.json();
+  return safeParseJSON(data.content[0].text);
+}
+
+export async function extractRecipeFromPdf(base64Pdf) {
+  const response = await fetchWithTimeout(ANTHROPIC_API, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({
+      model: MODEL,
+      max_tokens: MAX_TOKENS,
+      system: `You are a recipe extraction assistant. Extract recipe data from the provided PDF and return ONLY a valid JSON object with no markdown, no backticks, no explanation. Structure:\n${RECIPE_JSON_SCHEMA}`,
+      messages: [{
+        role: 'user',
+        content: [
+          { type: 'document', source: { type: 'base64', media_type: 'application/pdf', data: base64Pdf } },
+          { type: 'text', text: 'Extract the recipe from this PDF.' }
         ]
       }],
     }),

@@ -1,6 +1,6 @@
 import React, { useState } from 'react';
 import { Link2, Upload, PenLine, ChevronRight, Plus, X } from 'lucide-react';
-import { extractRecipeFromUrl, extractRecipeFromImage, extractRecipeFromText } from '../lib/ai';
+import { extractRecipeFromUrl, extractRecipeFromImage, extractRecipeFromPdf, extractRecipeFromText } from '../lib/ai';
 import { supabase } from '../lib/supabase';
 
 const BLANK_RECIPE = {
@@ -65,16 +65,32 @@ export function AddRecipePage({ onSaved, showToast }) {
     if (!file) return;
     setLoading(true);
     try {
-      // Compress image before sending to stay under 4MB limit
-      const compressed = await compressImage(file, 1200, 0.7);
-      const base64 = compressed.split(',')[1];
-      const extracted = await extractRecipeFromImage(base64, 'image/jpeg');
+      let extracted;
+      if (file.type === 'application/pdf') {
+        // Read PDF as base64 directly
+        const base64 = await readFileAsBase64(file);
+        extracted = await extractRecipeFromPdf(base64);
+      } else {
+        // Compress image before sending to stay under 4MB limit
+        const compressed = await compressImage(file, 1200, 0.7);
+        const base64 = compressed.split(',')[1];
+        extracted = await extractRecipeFromImage(base64, 'image/jpeg');
+      }
       setRecipe({ ...BLANK_RECIPE, ...extracted });
       setLoading(false);
     } catch (err) {
-      showToast('Could not extract recipe from image.', 'error');
+      showToast('Could not extract recipe from file.', 'error');
       setLoading(false);
     }
+  }
+
+  function readFileAsBase64(file) {
+    return new Promise((resolve, reject) => {
+      const reader = new FileReader();
+      reader.onload = () => resolve(reader.result.split(',')[1]);
+      reader.onerror = reject;
+      reader.readAsDataURL(file);
+    });
   }
 
   function compressImage(file, maxWidth, quality) {
@@ -176,12 +192,12 @@ export function AddRecipePage({ onSaved, showToast }) {
       <div>
         <div className="page-header">
           <h1 className="page-title">Add a Recipe</h1>
-          <p className="page-subtitle">Import from the web, upload a photo, or type it in</p>
+          <p className="page-subtitle">Import from the web, upload a photo or PDF, or type it in</p>
         </div>
         <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(160px, 1fr))', gap: 16, maxWidth: 600 }}>
           {[
             { key: 'url', icon: <Link2 size={28} />, label: 'From a Website', sub: 'Copy & paste recipe text' },
-            { key: 'upload', icon: <Upload size={28} />, label: 'Upload a Photo', sub: 'AI extracts the recipe' },
+            { key: 'upload', icon: <Upload size={28} />, label: 'Upload Photo or PDF', sub: 'AI extracts the recipe' },
             { key: 'paste', icon: <PenLine size={28} />, label: 'Paste Text', sub: 'For Substack, paywalled sites' },
             { key: 'manual', icon: <PenLine size={28} />, label: 'Type it in', sub: 'Manual entry from scratch' },
           ].map(opt => (
@@ -279,7 +295,7 @@ export function AddRecipePage({ onSaved, showToast }) {
     return (
       <div>
         <div className="page-header">
-          <h1 className="page-title">Upload Photo or Video</h1>
+          <h1 className="page-title">Upload Photo or PDF</h1>
         </div>
         <div className="card" style={{ maxWidth: 520, textAlign: 'center' }}>
           {loading ? (
@@ -291,8 +307,8 @@ export function AddRecipePage({ onSaved, showToast }) {
             <label style={{ display: 'block', padding: 40, cursor: 'pointer', border: '2px dashed var(--border)', borderRadius: 8 }}>
               <Upload size={32} style={{ color: 'var(--terracotta)', margin: '0 auto 12px' }} />
               <p style={{ fontWeight: 500, marginBottom: 4 }}>Drop a file or click to browse</p>
-              <p style={{ fontSize: '0.82rem', color: 'var(--ink-faint)' }}>JPG, PNG, HEIC supported</p>
-              <input type="file" accept="image/*" onChange={handleFileUpload} style={{ display: 'none' }} />
+              <p style={{ fontSize: '0.82rem', color: 'var(--ink-faint)' }}>JPG, PNG, HEIC, PDF supported</p>
+              <input type="file" accept="image/*,application/pdf" onChange={handleFileUpload} style={{ display: 'none' }} />
             </label>
           )}
           <button className="btn btn-secondary" onClick={() => setMode(null)} style={{ marginTop: 16 }}>Back</button>
