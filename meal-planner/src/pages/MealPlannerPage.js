@@ -57,6 +57,14 @@ export function MealPlannerPage({ showToast, pendingRecipe, onPendingClear }) {
   const [expandedMeal, setExpandedMeal] = useState(null); // _uid
   const [swapping, setSwapping] = useState(null); // _uid
 
+  // Drag and drop
+  const [draggingUid, setDraggingUid] = useState(null);
+  const [dragOverDay, setDragOverDay] = useState(null);
+
+  function moveMeal(mealUid, newDay) {
+    setMeals(prev => prev.map(m => m._uid === mealUid ? { ...m, day: newDay } : m));
+  }
+
   // Persist on every change
   useEffect(() => { persistMeals(meals); }, [meals]);
 
@@ -271,12 +279,37 @@ export function MealPlannerPage({ showToast, pendingRecipe, onPendingClear }) {
             const dayMeals = meals.filter(m => m.day === day);
             const isToday = new Date().toLocaleDateString('en-US', { weekday: 'long' }) === day;
             const dateLabel = formatDayLabel(WEEK_DATES[dayIdx]);
+            const isDragTarget = dragOverDay === day && draggingUid !== null;
+            const draggingMeal = meals.find(m => m._uid === draggingUid);
+            const isDraggingFromThisDay = draggingMeal?.day === day;
+
             return (
-              <div key={day} style={{
-                background: isToday ? 'var(--terracotta-pale, #fdf6f3)' : 'var(--cream)',
-                border: `1px solid ${isToday ? 'var(--terracotta-light)' : 'var(--border)'}`,
-                borderRadius: 12, padding: '12px 10px', display: 'flex', flexDirection: 'column', gap: 8, minHeight: 120,
-              }}>
+              <div key={day}
+                onDragOver={e => { e.preventDefault(); setDragOverDay(day); }}
+                onDragEnter={e => { e.preventDefault(); setDragOverDay(day); }}
+                onDragLeave={e => {
+                  // Only clear if leaving the column entirely (not entering a child)
+                  if (!e.currentTarget.contains(e.relatedTarget)) setDragOverDay(null);
+                }}
+                onDrop={e => {
+                  e.preventDefault();
+                  const uid = e.dataTransfer.getData('meal_uid');
+                  if (uid && !isDraggingFromThisDay) moveMeal(uid, day);
+                  setDraggingUid(null);
+                  setDragOverDay(null);
+                }}
+                style={{
+                  background: isDragTarget && !isDraggingFromThisDay
+                    ? 'var(--sage-pale, #eef4ee)'
+                    : isToday ? 'var(--terracotta-pale, #fdf6f3)' : 'var(--cream)',
+                  border: `${isDragTarget && !isDraggingFromThisDay ? '2px' : '1px'} solid ${
+                    isDragTarget && !isDraggingFromThisDay
+                      ? 'var(--sage, #6a9b6a)'
+                      : isToday ? 'var(--terracotta-light)' : 'var(--border)'
+                  }`,
+                  borderRadius: 12, padding: '12px 10px', display: 'flex', flexDirection: 'column', gap: 8, minHeight: 120,
+                  transition: 'background 0.15s, border-color 0.15s',
+                }}>
                 {/* Day label */}
                 <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start' }}>
                   <div>
@@ -294,10 +327,20 @@ export function MealPlannerPage({ showToast, pendingRecipe, onPendingClear }) {
 
                 {/* Meal cards */}
                 {dayMeals.map(meal => (
-                  <div key={meal._uid} style={{
-                    background: 'white', borderRadius: 8, padding: '8px 10px',
-                    border: '1px solid var(--border)', fontSize: '0.82rem',
-                  }}>
+                  <div key={meal._uid}
+                    draggable
+                    onDragStart={e => {
+                      e.dataTransfer.setData('meal_uid', meal._uid);
+                      e.dataTransfer.effectAllowed = 'move';
+                      setDraggingUid(meal._uid);
+                    }}
+                    onDragEnd={() => { setDraggingUid(null); setDragOverDay(null); }}
+                    style={{
+                      background: 'white', borderRadius: 8, padding: '8px 10px',
+                      border: '1px solid var(--border)', fontSize: '0.82rem',
+                      cursor: 'grab', opacity: draggingUid === meal._uid ? 0.45 : 1,
+                      transition: 'opacity 0.15s',
+                    }}>
                     <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start', gap: 4 }}>
                       <span style={{ fontWeight: 600, lineHeight: 1.3, flex: 1 }}>{meal.title}</span>
                       <button onClick={() => removeMeal(meal._uid)}
