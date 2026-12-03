@@ -27,14 +27,14 @@ export default function App() {
     localStorage.setItem('mp_auth', 'true');
     setIsLoggedIn(true);
     setShowLogin(false);
-    showToast('Welcome back!', 'success');
+    showToast('Welcome back, friend!', 'success');
   }
 
   function handleSignOut() {
     localStorage.removeItem('mp_auth');
     setIsLoggedIn(false);
     setPage('recipes');
-    showToast('Signed out');
+    showToast('See you later!');
   }
 
   function handleRecipeSaved() {
