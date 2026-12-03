@@ -413,6 +413,17 @@ input, textarea, select {
   display: contents;
 }
 
+/* Sticky search + filter bar */
+.sticky-controls {
+  position: sticky;
+  top: 64px;
+  z-index: 50;
+  background: var(--cream);
+  padding: 14px 0 12px;
+  margin-top: -14px;
+  box-shadow: 0 4px 12px -4px rgba(28,25,23,0.08);
+}
+
 /* Footer */
 .app-footer {
   display: flex;

@@ -201,36 +201,37 @@ export function RecipeBookPage({ refreshTrigger, showToast, onAddToPlan, isLogge
         <p className="page-subtitle">{recipes.length} saved recipe{recipes.length !== 1 ? 's' : ''}{wishlist.size > 0 ? ` · ${wishlist.size} wishlisted` : ''}</p>
       </div>
 
-      <div style={{ marginBottom: 14 }}>
-        <div style={{ display: 'flex', gap: 8 }}>
-          <div style={{ position: 'relative', flex: 1 }}>
-            <Search size={16} style={{ position: 'absolute', left: 12, top: '50%', transform: 'translateY(-50%)', color: 'var(--ink-faint)' }} />
-            <input className="input"
-              placeholder='Try "quick chicken dinner" or "1 pot beef" or "fancy anniversary dinner"...'
-              value={query}
-              onChange={e => { setQuery(e.target.value); if (aiResults) setAiResults(null); }}
-              onKeyDown={e => e.key === 'Enter' && handleAiSearch()}
-              style={{ paddingLeft: 36, paddingRight: query ? 36 : 14 }} />
-            {query && (
-              <button onClick={clearSearch} style={{ position: 'absolute', right: 10, top: '50%', transform: 'translateY(-50%)', background: 'none', border: 'none', cursor: 'pointer', color: 'var(--ink-faint)', display: 'flex' }}>
-                <X size={14} />
-              </button>
-            )}
+      <div className="sticky-controls">
+        <div style={{ marginBottom: 10 }}>
+          <div style={{ display: 'flex', gap: 8 }}>
+            <div style={{ position: 'relative', flex: 1 }}>
+              <Search size={16} style={{ position: 'absolute', left: 12, top: '50%', transform: 'translateY(-50%)', color: 'var(--ink-faint)' }} />
+              <input className="input"
+                placeholder='Try "quick chicken dinner" or "1 pot beef" or "fancy anniversary dinner"...'
+                value={query}
+                onChange={e => { setQuery(e.target.value); if (aiResults) setAiResults(null); }}
+                onKeyDown={e => e.key === 'Enter' && handleAiSearch()}
+                style={{ paddingLeft: 36, paddingRight: query ? 36 : 14 }} />
+              {query && (
+                <button onClick={clearSearch} style={{ position: 'absolute', right: 10, top: '50%', transform: 'translateY(-50%)', background: 'none', border: 'none', cursor: 'pointer', color: 'var(--ink-faint)', display: 'flex' }}>
+                  <X size={14} />
+                </button>
+              )}
+            </div>
+            <button className="btn btn-primary" onClick={handleAiSearch} disabled={aiLoading || !query.trim()} style={{ whiteSpace: 'nowrap' }}>
+              {aiLoading ? <span className="spinner" /> : <><Sparkles size={15} /> Search</>}
+            </button>
           </div>
-          <button className="btn btn-primary" onClick={handleAiSearch} disabled={aiLoading || !query.trim()} style={{ whiteSpace: 'nowrap' }}>
-            {aiLoading ? <span className="spinner" /> : <><Sparkles size={15} /> Search</>}
-          </button>
+          {aiResults !== null && (
+            <div style={{ marginTop: 8, fontSize: '0.82rem', color: 'var(--terracotta)', display: 'flex', alignItems: 'center', gap: 6 }}>
+              <Sparkles size={12} />
+              AI found {filtered.length} match{filtered.length !== 1 ? 'es' : ''} for "{query}"
+              <button onClick={clearSearch} style={{ background: 'none', border: 'none', cursor: 'pointer', color: 'var(--ink-faint)', fontSize: '0.82rem', textDecoration: 'underline' }}>Clear</button>
+            </div>
+          )}
         </div>
-        {aiResults !== null && (
-          <div style={{ marginTop: 8, fontSize: '0.82rem', color: 'var(--terracotta)', display: 'flex', alignItems: 'center', gap: 6 }}>
-            <Sparkles size={12} />
-            AI found {filtered.length} match{filtered.length !== 1 ? 'es' : ''} for "{query}"
-            <button onClick={clearSearch} style={{ background: 'none', border: 'none', cursor: 'pointer', color: 'var(--ink-faint)', fontSize: '0.82rem', textDecoration: 'underline' }}>Clear</button>
-          </div>
-        )}
-      </div>
 
-      <div className="filter-row" style={{ display: 'flex', gap: 10, marginBottom: 24, flexWrap: 'wrap', alignItems: 'center' }}>
+        <div className="filter-row" style={{ display: 'flex', gap: 10, marginBottom: 0, flexWrap: 'wrap', alignItems: 'center' }}>
         <div className="filter-dropdowns">
           <select className="input" value={cuisineFilter} onChange={e => setCuisineFilter(e.target.value)} style={{ width: 'auto' }}>
             {CUISINES.map(c => <option key={c}>{c}</option>)}
@@ -266,8 +267,10 @@ export function RecipeBookPage({ refreshTrigger, showToast, onAddToPlan, isLogge
         <select className="input sort-select" value={sortBy} onChange={e => setSortBy(e.target.value)} style={{ width: 'auto', marginLeft: 'auto' }}>
           {SORTS.map(s => <option key={s.value} value={s.value}>{s.label}</option>)}
         </select>
+        </div>
       </div>
 
+      <div style={{ marginTop: 20 }}>
       {loading ? (
         <div style={{ textAlign: 'center', padding: 60 }}><span className="spinner" /></div>
       ) : filtered.length === 0 ? (
@@ -315,6 +318,7 @@ export function RecipeBookPage({ refreshTrigger, showToast, onAddToPlan, isLogge
           ))}
         </div>
       )}
+      </div>
 
       {selectedRecipe && <RecipeModal
         recipe={selectedRecipe}

@@ -179,9 +179,10 @@ export function MyPantryPage({ showToast, isLoggedIn }) {
       </div>
 
       <div className="card" style={{ maxWidth: 600 }}>
+        <div className="sticky-controls" style={{ background: 'var(--warm-white)', borderRadius: 'var(--radius) var(--radius) 0 0', marginTop: -24, marginLeft: -24, marginRight: -24, padding: '14px 24px 12px', marginBottom: 16 }}>
         {/* Add new */}
         {isLoggedIn && !bulkMode && (
-          <div style={{ display: 'flex', gap: 8, marginBottom: 24 }}>
+          <div style={{ display: 'flex', gap: 8, marginBottom: 12 }}>
             <input
               className="input"
               placeholder="Type an ingredient..."
@@ -279,6 +280,7 @@ export function MyPantryPage({ showToast, isLoggedIn }) {
             )}
           </div>
         )}
+        </div>
 
         {loading ? (
           <div style={{ textAlign: 'center', padding: 20 }}><span className="spinner" /></div>
