@@ -6,6 +6,26 @@ import { swapMeal, buildGroceryList } from '../lib/ai';
 const DAYS = ['Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday', 'Sunday'];
 const STORAGE_KEY = 'mise-meal-plan-v1';
 
+// Returns the Date object for each day of the current Mon–Sun week
+function getWeekDates() {
+  const today = new Date();
+  const dow = today.getDay(); // 0=Sun, 1=Mon, …
+  const monday = new Date(today);
+  monday.setDate(today.getDate() - (dow === 0 ? 6 : dow - 1));
+  monday.setHours(0, 0, 0, 0);
+  return DAYS.map((_, i) => {
+    const d = new Date(monday);
+    d.setDate(monday.getDate() + i);
+    return d;
+  });
+}
+
+const WEEK_DATES = getWeekDates();
+
+function formatDayLabel(date) {
+  return date.toLocaleDateString('en-US', { month: 'short', day: 'numeric' }); // "Dec 3"
+}
+
 function loadMeals() {
   try { return JSON.parse(localStorage.getItem(STORAGE_KEY) || '[]'); }
   catch { return []; }
@@ -211,7 +231,8 @@ export function MealPlannerPage({ showToast, pendingRecipe, onPendingClear }) {
         <div>
           <h1 className="page-title">This Week's Meals</h1>
           <p className="page-subtitle">
-            {totalMeals === 0 ? 'Tap a day to start adding meals' : `${totalMeals} meal${totalMeals !== 1 ? 's' : ''} planned`}
+            {formatDayLabel(WEEK_DATES[0])} – {formatDayLabel(WEEK_DATES[6])}
+            {totalMeals > 0 && ` · ${totalMeals} meal${totalMeals !== 1 ? 's' : ''} planned`}
           </p>
         </div>
         <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap' }}>
@@ -246,9 +267,10 @@ export function MealPlannerPage({ showToast, pendingRecipe, onPendingClear }) {
       {/* 7-day grid */}
       <div style={{ overflowX: 'auto', marginBottom: 24 }}>
         <div style={{ display: 'grid', gridTemplateColumns: 'repeat(7, minmax(150px, 1fr))', gap: 10, minWidth: 700 }}>
-          {DAYS.map(day => {
+          {DAYS.map((day, dayIdx) => {
             const dayMeals = meals.filter(m => m.day === day);
             const isToday = new Date().toLocaleDateString('en-US', { weekday: 'long' }) === day;
+            const dateLabel = formatDayLabel(WEEK_DATES[dayIdx]);
             return (
               <div key={day} style={{
                 background: isToday ? 'var(--terracotta-pale, #fdf6f3)' : 'var(--cream)',
@@ -256,10 +278,15 @@ export function MealPlannerPage({ showToast, pendingRecipe, onPendingClear }) {
                 borderRadius: 12, padding: '12px 10px', display: 'flex', flexDirection: 'column', gap: 8, minHeight: 120,
               }}>
                 {/* Day label */}
-                <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
-                  <span style={{ fontSize: '0.78rem', fontWeight: 700, letterSpacing: '0.5px', textTransform: 'uppercase', color: isToday ? 'var(--terracotta)' : 'var(--ink-faint)' }}>
-                    {day.slice(0, 3)}{isToday ? ' · Today' : ''}
-                  </span>
+                <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start' }}>
+                  <div>
+                    <div style={{ fontSize: '0.78rem', fontWeight: 700, letterSpacing: '0.5px', textTransform: 'uppercase', color: isToday ? 'var(--terracotta)' : 'var(--ink-faint)' }}>
+                      {day.slice(0, 3)}{isToday ? ' · Today' : ''}
+                    </div>
+                    <div style={{ fontSize: '0.72rem', color: isToday ? 'var(--terracotta)' : 'var(--ink-faint)', marginTop: 1, opacity: 0.8 }}>
+                      {dateLabel}
+                    </div>
+                  </div>
                   {dayMeals.length > 0 && (
                     <span style={{ fontSize: '0.72rem', color: 'var(--ink-faint)' }}>{dayMeals.length}</span>
                   )}
