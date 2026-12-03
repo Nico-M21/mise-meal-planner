@@ -6,6 +6,7 @@ import { RecipeModal } from '../components/RecipeModal';
 
 const CUISINES = ['All Cuisines', 'American', 'Mexican', 'Italian', 'Asian', 'Indian', 'Mediterranean', 'French', 'Greek', 'Other'];
 const SORTS = [
+  { label: 'By Cuisine', value: 'by-cuisine' },
   { label: 'Newest', value: 'newest' },
   { label: 'Top Rated', value: 'top-rated' },
   { label: 'A–Z', value: 'a-z' },
@@ -60,7 +61,7 @@ export function RecipeBookPage({ refreshTrigger, showToast, onAddToPlan, isLogge
   const [selectedRecipe, setSelectedRecipe] = useState(null);
   const [aiResults, setAiResults] = useState(null);
   const [aiLoading, setAiLoading] = useState(false);
-  const [sortBy, setSortBy] = useState('newest');
+  const [sortBy, setSortBy] = useState('by-cuisine');
   const [pantryItems, setPantryItems] = useState([]);
   const [pantryFilter, setPantryFilter] = useState(false);
   const [proteinFilter, setProteinFilter] = useState('all');
@@ -278,6 +279,42 @@ export function RecipeBookPage({ refreshTrigger, showToast, onAddToPlan, isLogge
           <h3>{recipes.length === 0 ? 'No recipes yet' : 'No results'}</h3>
           <p>{recipes.length === 0 ? 'Add your first recipe to get started' : 'Try different search terms or filters'}</p>
         </div>
+      ) : sortBy === 'by-cuisine' ? (
+        <>
+          {(() => {
+            const groups = {};
+            filtered.forEach(r => {
+              const key = r.cuisine || 'Other';
+              if (!groups[key]) groups[key] = [];
+              groups[key].push(r);
+            });
+            return Object.entries(groups)
+              .sort(([a], [b]) => {
+                if (a === 'Other') return 1;
+                if (b === 'Other') return -1;
+                return a.localeCompare(b);
+              })
+              .map(([cuisine, group]) => (
+                <div key={cuisine} style={{ marginBottom: 32 }}>
+                  <h3 style={{ fontSize: '0.95rem', fontWeight: 600, color: 'var(--ink-faint)', textTransform: 'uppercase', letterSpacing: '0.05em', marginBottom: 14 }}>
+                    {cuisine} <span style={{ fontWeight: 400, opacity: 0.6 }}>({group.length})</span>
+                  </h3>
+                  <div className="recipe-grid">
+                    {group.map(r => (
+                      <RecipeCard key={r.id} recipe={r}
+                        onRate={handleRate}
+                        onDelete={isLoggedIn ? handleDelete : null}
+                        onView={setSelectedRecipe}
+                        onWishlist={handleWishlist}
+                        onAddToPlan={onAddToPlan}
+                        isWishlisted={wishlist.has(r.id)}
+                      />
+                    ))}
+                  </div>
+                </div>
+              ));
+          })()}
+        </>
       ) : sortBy === 'cook-time' ? (
         <>
           {TIME_BUCKETS.map(bucket => {
