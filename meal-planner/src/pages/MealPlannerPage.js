@@ -411,12 +411,26 @@ export function MealPlannerPage({ showToast, pendingRecipe, onPendingClear }) {
 
       {/* Picker modal */}
       {pickingFor !== null && (() => {
-        const pickerCuisines = ['All', ...Array.from(new Set(savedRecipes.map(r => r.cuisine).filter(Boolean))).sort()];
-        const filtered = savedRecipes.filter(r => {
-          const matchesCuisine = pickerCuisine === 'All' || r.cuisine === pickerCuisine;
-          const matchesSearch = !recipeSearch || r.title.toLowerCase().includes(recipeSearch.toLowerCase());
-          return matchesCuisine && matchesSearch;
-        });
+        const searchActive = recipeSearch.trim().length > 0;
+        const searchResults = searchActive
+          ? savedRecipes.filter(r => r.title.toLowerCase().includes(recipeSearch.toLowerCase()))
+          : [];
+
+        // Group saved recipes by cuisine (sorted); uncategorised go last
+        const cuisineGroups = (() => {
+          const groups = {};
+          savedRecipes.forEach(r => {
+            const key = r.cuisine || 'Other';
+            if (!groups[key]) groups[key] = [];
+            groups[key].push(r);
+          });
+          return Object.entries(groups).sort(([a], [b]) => {
+            if (a === 'Other') return 1;
+            if (b === 'Other') return -1;
+            return a.localeCompare(b);
+          });
+        })();
+
         const dayMealCount = meals.filter(m => m.day === pickingFor).length;
 
         return (
@@ -487,61 +501,72 @@ export function MealPlannerPage({ showToast, pendingRecipe, onPendingClear }) {
                     <button className="btn btn-ghost" onClick={closePicker}>✕</button>
                   </div>
 
-                  {/* Cuisine chips */}
-                  <div style={{ display: 'flex', gap: 6, overflowX: 'auto', paddingBottom: 10, flexShrink: 0, scrollbarWidth: 'none' }}>
-                    {pickerCuisines.map(c => (
-                      <button key={c} onClick={() => setPickerCuisine(c)}
-                        style={{ flexShrink: 0, padding: '5px 12px', borderRadius: 20, border: `1px solid ${pickerCuisine === c ? 'var(--terracotta)' : 'var(--border)'}`, background: pickerCuisine === c ? 'var(--terracotta)' : 'var(--cream)', color: pickerCuisine === c ? 'white' : 'var(--ink-light)', fontSize: '0.8rem', cursor: 'pointer', fontWeight: pickerCuisine === c ? 600 : 400 }}>
-                        {c}
-                      </button>
-                    ))}
-                  </div>
-
-                  <input className="input" placeholder="Search by name…" value={recipeSearch}
+                  <input className="input" placeholder="Search recipes…" value={recipeSearch}
                     onChange={e => setRecipeSearch(e.target.value)} style={{ marginBottom: 12, flexShrink: 0 }} autoFocus />
 
                   <div style={{ overflowY: 'auto', flex: 1 }}>
-                    {/* Wishlist section */}
-                    {wishlistRecipes.length > 0 && !recipeSearch && pickerCuisine === 'All' && (
-                      <div style={{ marginBottom: 16 }}>
-                        <p style={{ fontSize: '0.78rem', fontWeight: 600, color: 'var(--terracotta)', letterSpacing: '1px', textTransform: 'uppercase', marginBottom: 8 }}>♥ Your Wishlist</p>
-                        <div style={{ display: 'flex', flexDirection: 'column', gap: 6 }}>
-                          {wishlistRecipes.map(r => {
-                            const count = meals.filter(m => m.saved_recipe_id === r.id).length;
-                            return (
-                              <RecipeRow key={r.id} recipe={r} count={count} palette="terracotta"
-                                onAdd={() => handlePickerAdd(r)}
-                                onRemove={() => handleRemoveOneFromPicker(r.id)}
-                                onView={() => setViewingRecipe(r)} />
-                            );
-                          })}
-                        </div>
-                        <div className="divider" />
-                      </div>
-                    )}
-
-                    <p style={{ fontSize: '0.78rem', fontWeight: 600, color: 'var(--ink-faint)', letterSpacing: '1px', textTransform: 'uppercase', marginBottom: 8 }}>
-                      {recipeSearch || pickerCuisine !== 'All' ? `Results (${filtered.length})` : `All Recipes (${savedRecipes.length})`}
-                    </p>
-
-                    {savedRecipes.length === 0
-                      ? <p style={{ color: 'var(--ink-faint)' }}>No saved recipes yet.</p>
-                      : filtered.length === 0
+                    {savedRecipes.length === 0 ? (
+                      <p style={{ color: 'var(--ink-faint)' }}>No saved recipes yet.</p>
+                    ) : searchActive ? (
+                      /* ── Search results: flat list ── */
+                      searchResults.length === 0
                         ? <p style={{ color: 'var(--ink-faint)', fontSize: '0.85rem' }}>No matches.</p>
-                        : (
-                          <div style={{ display: 'flex', flexDirection: 'column', gap: 6 }}>
-                            {filtered.map(r => {
-                              const count = meals.filter(m => m.saved_recipe_id === r.id).length;
-                              return (
-                                <RecipeRow key={r.id} recipe={r} count={count} palette="sage"
-                                  onAdd={() => handlePickerAdd(r)}
-                                  onRemove={() => handleRemoveOneFromPicker(r.id)}
-                                  onView={() => setViewingRecipe(r)} />
-                              );
-                            })}
+                        : <>
+                            <p style={{ fontSize: '0.75rem', color: 'var(--ink-faint)', marginBottom: 8 }}>{searchResults.length} result{searchResults.length !== 1 ? 's' : ''}</p>
+                            <div style={{ display: 'flex', flexDirection: 'column', gap: 6 }}>
+                              {searchResults.map(r => {
+                                const count = meals.filter(m => m.saved_recipe_id === r.id).length;
+                                return (
+                                  <RecipeRow key={r.id} recipe={r} count={count} palette="sage"
+                                    onAdd={() => handlePickerAdd(r)}
+                                    onRemove={() => handleRemoveOneFromPicker(r.id)}
+                                    onView={() => setViewingRecipe(r)} />
+                                );
+                              })}
+                            </div>
+                          </>
+                    ) : (
+                      /* ── Grouped by cuisine ── */
+                      <>
+                        {/* Wishlist first */}
+                        {wishlistRecipes.length > 0 && (
+                          <div style={{ marginBottom: 20 }}>
+                            <p style={{ fontSize: '0.72rem', fontWeight: 700, color: 'var(--terracotta)', letterSpacing: '1px', textTransform: 'uppercase', marginBottom: 8 }}>♥ Wishlist</p>
+                            <div style={{ display: 'flex', flexDirection: 'column', gap: 6 }}>
+                              {wishlistRecipes.map(r => {
+                                const count = meals.filter(m => m.saved_recipe_id === r.id).length;
+                                return (
+                                  <RecipeRow key={r.id} recipe={r} count={count} palette="terracotta"
+                                    onAdd={() => handlePickerAdd(r)}
+                                    onRemove={() => handleRemoveOneFromPicker(r.id)}
+                                    onView={() => setViewingRecipe(r)} />
+                                );
+                              })}
+                            </div>
                           </div>
-                        )
-                    }
+                        )}
+
+                        {/* Cuisine groups */}
+                        {cuisineGroups.map(([cuisine, recipes]) => (
+                          <div key={cuisine} style={{ marginBottom: 20 }}>
+                            <p style={{ fontSize: '0.72rem', fontWeight: 700, color: 'var(--ink-faint)', letterSpacing: '1px', textTransform: 'uppercase', marginBottom: 8 }}>
+                              {cuisine} <span style={{ fontWeight: 400, opacity: 0.6 }}>({recipes.length})</span>
+                            </p>
+                            <div style={{ display: 'flex', flexDirection: 'column', gap: 6 }}>
+                              {recipes.map(r => {
+                                const count = meals.filter(m => m.saved_recipe_id === r.id).length;
+                                return (
+                                  <RecipeRow key={r.id} recipe={r} count={count} palette="sage"
+                                    onAdd={() => handlePickerAdd(r)}
+                                    onRemove={() => handleRemoveOneFromPicker(r.id)}
+                                    onView={() => setViewingRecipe(r)} />
+                                );
+                              })}
+                            </div>
+                          </div>
+                        ))}
+                      </>
+                    )}
                   </div>
                 </>
               )}
