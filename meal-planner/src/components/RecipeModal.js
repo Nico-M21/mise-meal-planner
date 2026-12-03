@@ -398,7 +398,7 @@ function toggle(el) {
 }
 
 export function RecipeModal({ recipe, onClose, onSaved, showToast, isLoggedIn: isLoggedInProp }) {
-  const isLoggedIn = isLoggedInProp ?? (localStorage.getItem('mp_auth') === 'true');
+  const isLoggedIn = isLoggedInProp ?? (sessionStorage.getItem('mp_auth') === 'true');
   const [servings, setServings] = useState(recipe?.servings || 2);
   const [editing, setEditing] = useState(false);
   const [draft, setDraft] = useState(null);

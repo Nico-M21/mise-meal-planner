@@ -19,19 +19,19 @@ export default function App() {
   const [page, setPage] = useState('recipes');
   const [recipeRefresh, setRecipeRefresh] = useState(0);
   const [pendingRecipe, setPendingRecipe] = useState(null);
-  const [isLoggedIn, setIsLoggedIn] = useState(() => localStorage.getItem('mp_auth') === 'true');
+  const [isLoggedIn, setIsLoggedIn] = useState(() => sessionStorage.getItem('mp_auth') === 'true');
   const [showLogin, setShowLogin] = useState(false);
   const { toast, showToast } = useToast();
 
   function handlePinSuccess() {
-    localStorage.setItem('mp_auth', 'true');
+    sessionStorage.setItem('mp_auth', 'true');
     setIsLoggedIn(true);
     setShowLogin(false);
     showToast('Welcome back, friend!', 'success');
   }
 
   function handleSignOut() {
-    localStorage.removeItem('mp_auth');
+    sessionStorage.removeItem('mp_auth');
     setIsLoggedIn(false);
     setPage('recipes');
     showToast('See you later!');
