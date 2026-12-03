@@ -524,6 +524,10 @@ export function RecipeModal({ recipe, onClose, onSaved, showToast, isLoggedIn: i
                 {CUISINES.map(c => <option key={c}>{c}</option>)}
               </select>
             </div>
+            <div className="form-group" style={{ gridColumn: '1 / -1' }}>
+              <label className="label">Source (optional)</label>
+              <input className="input" placeholder="Instagram, YouTube, website URL, or any reference…" value={draft.source_url || ''} onChange={e => setDraft({ ...draft, source_url: e.target.value })} />
+            </div>
           </div>
 
           {/* Ingredients */}
