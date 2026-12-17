@@ -413,6 +413,7 @@ export function RecipeModal({ recipe, onClose, onSaved, showToast, isLoggedIn: i
   const [editing, setEditing] = useState(false);
   const [draft, setDraft] = useState(null);
   const [saving, setSaving] = useState(false);
+  const [titleError, setTitleError] = useState('');
   const [generatingCard, setGeneratingCard] = useState(false);
   const [uploadingPdf, setUploadingPdf] = useState(false);
 
@@ -490,7 +491,7 @@ export function RecipeModal({ recipe, onClose, onSaved, showToast, isLoggedIn: i
   }
 
   async function saveEdit() {
-    if (!draft.title) { showToast('Recipe needs a title', 'error'); return; }
+    if (!draft.title.trim()) { setTitleError('Enter a title for the recipe, then press Save Changes.'); showToast('Add a recipe title to save', 'error'); return; }
     setSaving(true);
     try {
       const { error } = await supabase.from('recipes').update({
@@ -510,7 +511,7 @@ export function RecipeModal({ recipe, onClose, onSaved, showToast, isLoggedIn: i
       setEditing(false);
       onSaved && onSaved({ ...recipe, ...draft });
     } catch (e) {
-      showToast('Failed to save changes.', 'error');
+      showToast("Couldn't save your changes. Check your connection and try again. Your edits are still on screen.", 'error');
     }
     setSaving(false);
   }
@@ -529,7 +530,8 @@ export function RecipeModal({ recipe, onClose, onSaved, showToast, isLoggedIn: i
           <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 12, marginBottom: 16 }}>
             <div className="form-group" style={{ gridColumn: '1 / -1' }}>
               <label className="label">Title *</label>
-              <input className="input" value={draft.title} onChange={e => setDraft({ ...draft, title: e.target.value })} />
+              <input className={`input${titleError ? ' has-error' : ''}`} aria-invalid={!!titleError} value={draft.title} onChange={e => { setDraft({ ...draft, title: e.target.value }); setTitleError(''); }} />
+              {titleError && <p className="field-error" role="alert">{titleError}</p>}
             </div>
             <div className="form-group" style={{ gridColumn: '1 / -1' }}>
               <label className="label">Description</label>
@@ -580,10 +582,10 @@ export function RecipeModal({ recipe, onClose, onSaved, showToast, isLoggedIn: i
             <div style={{ display: 'flex', flexDirection: 'column', gap: 6 }}>
               {draft.ingredients.map((ing, i) => (
                 <div key={i} className="ingredient-row" style={{ display: 'grid', gridTemplateColumns: '90px 90px 1fr 110px 28px', gap: 6, alignItems: 'center' }}>
-                  <input className="input" placeholder="1.5" value={ing.amount} onChange={e => updateIngredient(i, 'amount', e.target.value)} style={{ fontSize: '0.85rem' }} />
-                  <input className="input" placeholder="cup" value={ing.unit} onChange={e => updateIngredient(i, 'unit', e.target.value)} style={{ fontSize: '0.85rem' }} />
-                  <input className="input" placeholder="ingredient" value={ing.name} onChange={e => updateIngredient(i, 'name', e.target.value)} style={{ fontSize: '0.85rem' }} />
-                  <select className="input" value={ing.category || 'Other'} onChange={e => updateIngredient(i, 'category', e.target.value)} style={{ fontSize: '0.82rem' }}>
+                  <input className="input" aria-label={`Ingredient ${i + 1} amount`} placeholder="1.5" value={ing.amount} onChange={e => updateIngredient(i, 'amount', e.target.value)} style={{ fontSize: '0.85rem' }} />
+                  <input className="input" aria-label={`Ingredient ${i + 1} unit`} placeholder="cup" value={ing.unit} onChange={e => updateIngredient(i, 'unit', e.target.value)} style={{ fontSize: '0.85rem' }} />
+                  <input className="input" aria-label={`Ingredient ${i + 1} name`} placeholder="ingredient" value={ing.name} onChange={e => updateIngredient(i, 'name', e.target.value)} style={{ fontSize: '0.85rem' }} />
+                  <select className="input" aria-label={`Ingredient ${i + 1} category`} value={ing.category || 'Other'} onChange={e => updateIngredient(i, 'category', e.target.value)} style={{ fontSize: '0.82rem' }}>
                     {CATEGORIES.map(c => <option key={c}>{c}</option>)}
                   </select>
                   <button onClick={() => removeIngredient(i)} style={{ background: 'none', border: 'none', color: 'var(--ink-faint)', cursor: 'pointer' }}>
@@ -617,10 +619,10 @@ export function RecipeModal({ recipe, onClose, onSaved, showToast, isLoggedIn: i
           </div>
 
           <div style={{ display: 'flex', gap: 8 }}>
-            <button className="btn btn-primary" onClick={saveEdit} disabled={saving}>
+            <button className="btn btn-secondary" onClick={() => setEditing(false)}>Cancel</button>
+            <button className="btn btn-primary" onClick={saveEdit} disabled={saving} title={saving ? 'Saving…' : undefined}>
               {saving ? <span className="spinner" /> : <><Save size={15} /> Save Changes</>}
             </button>
-            <button className="btn btn-secondary" onClick={() => setEditing(false)}>Cancel</button>
           </div>
         </div>
       </div>
@@ -655,7 +657,7 @@ export function RecipeModal({ recipe, onClose, onSaved, showToast, isLoggedIn: i
         </div>
 
         {recipe.description && (
-          <p style={{ color: 'var(--ink-light)', fontSize: '0.9rem', lineHeight: 1.6, marginBottom: 16 }}>
+          <p className="readable" style={{ color: 'var(--ink-light)', fontSize: '0.9rem', lineHeight: 1.6, marginBottom: 16 }}>
             {recipe.description}
           </p>
         )}
@@ -695,7 +697,7 @@ export function RecipeModal({ recipe, onClose, onSaved, showToast, isLoggedIn: i
               {(recipe.steps || []).sort((a, b) => a.order - b.order).map((step, i) => (
                 <li key={i} style={{ fontSize: '0.85rem', color: 'var(--ink-light)', lineHeight: 1.5, display: 'flex', gap: 10 }}>
                   <span style={{ color: 'var(--terracotta)', fontWeight: 700, flexShrink: 0, fontSize: '0.82rem' }}>{i + 1}.</span>
-                  <span>{step.instruction}</span>
+                  <span className="readable">{step.instruction}</span>
                 </li>
               ))}
             </ol>

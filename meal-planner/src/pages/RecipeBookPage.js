@@ -53,20 +53,38 @@ async function aiSearch(query, recipes) {
   }
 }
 
-export function RecipeBookPage({ refreshTrigger, showToast, onAddToPlan, isLoggedIn }) {
+function usePersisted(key, initial) {
+  const [value, setValue] = useState(() => {
+    try { const v = sessionStorage.getItem(key); return v === null ? initial : JSON.parse(v); } catch (e) { return initial; }
+  });
+  useEffect(() => { try { sessionStorage.setItem(key, JSON.stringify(value)); } catch (e) {} }, [key, value]);
+  return [value, setValue];
+}
+
+export function RecipeBookPage({ refreshTrigger, showToast, onAddToPlan, isLoggedIn, onGoToAdd }) {
   const [recipes, setRecipes] = useState([]);
   const [wishlist, setWishlist] = useState(new Set());
   const [loading, setLoading] = useState(true);
-  const [query, setQuery] = useState('');
+  const [query, setQuery] = usePersisted('mp_rb_query', '');
   const [selectedRecipe, setSelectedRecipe] = useState(null);
   const [aiResults, setAiResults] = useState(null);
   const [aiLoading, setAiLoading] = useState(false);
-  const [sortBy, setSortBy] = useState('by-cuisine');
+  const [sortBy, setSortBy] = usePersisted('mp_rb_sort', 'by-cuisine');
   const [pantryItems, setPantryItems] = useState([]);
-  const [pantryFilter, setPantryFilter] = useState(false);
-  const [proteinFilter, setProteinFilter] = useState('all');
-  const [vegetarianFilter, setVegetarianFilter] = useState(false);
-  const [veganFilter, setVeganFilter] = useState(false);
+  const [pantryFilter, setPantryFilter] = usePersisted('mp_rb_pantry', false);
+  const [proteinFilter, setProteinFilter] = usePersisted('mp_rb_protein', 'all');
+  const [vegetarianFilter, setVegetarianFilter] = usePersisted('mp_rb_veg', false);
+  const [veganFilter, setVeganFilter] = usePersisted('mp_rb_vegan', false);
+
+  // Keep the scroll position when leaving this tab and coming back
+  useEffect(() => {
+    if (loading) return undefined;
+    try {
+      const y = parseInt(sessionStorage.getItem('mp_rb_scroll'), 10);
+      if (y > 0) window.scrollTo(0, y);
+    } catch (e) {}
+    return () => { try { sessionStorage.setItem('mp_rb_scroll', String(window.scrollY)); } catch (e) {} };
+  }, [loading]);
 
   useEffect(() => { fetchRecipes(); fetchWishlist(); fetchPantry(); }, [refreshTrigger]);
 
@@ -207,6 +225,7 @@ if (pantryFilter) filtered = filtered.filter(r => hasAllIngredients(r));
             <div style={{ position: 'relative', flex: 1 }}>
               <Search size={16} style={{ position: 'absolute', left: 12, top: '50%', transform: 'translateY(-50%)', color: 'var(--ink-faint)' }} />
               <input className="input"
+                aria-label="Search recipes"
                 placeholder='Try "quick chicken dinner" or "1 pot beef" or "fancy anniversary dinner"...'
                 value={query}
                 onChange={e => { setQuery(e.target.value); if (aiResults) setAiResults(null); }}
@@ -218,7 +237,7 @@ if (pantryFilter) filtered = filtered.filter(r => hasAllIngredients(r));
                 </button>
               )}
             </div>
-            <button className="btn btn-primary" onClick={handleAiSearch} disabled={aiLoading || !query.trim()} style={{ whiteSpace: 'nowrap' }}>
+            <button className="btn btn-primary" onClick={handleAiSearch} disabled={aiLoading || !query.trim()} title={!query.trim() ? 'Type what you are looking for to enable Search' : undefined} style={{ whiteSpace: 'nowrap' }}>
               {aiLoading ? <span className="spinner" /> : <><Sparkles size={15} /> Search</>}
             </button>
           </div>
@@ -253,7 +272,10 @@ if (pantryFilter) filtered = filtered.filter(r => hasAllIngredients(r));
       ) : filtered.length === 0 ? (
         <div className="empty-state">
           <h3>{recipes.length === 0 ? 'No recipes yet' : 'No results'}</h3>
-          <p>{recipes.length === 0 ? 'Add your first recipe to get started' : 'Try different search terms or filters'}</p>
+          <p>{recipes.length === 0 ? (isLoggedIn ? 'Add your first recipe to get started' : 'Unlock with your PIN (padlock, top right) to add your first recipe') : 'Try different search terms, or turn off a filter above.'}</p>
+          {recipes.length === 0 && isLoggedIn && onGoToAdd && (
+            <button className="btn btn-primary" style={{ marginTop: 12 }} onClick={onGoToAdd}>Add a recipe</button>
+          )}
         </div>
       ) : sortBy === 'by-cuisine' ? (
         <>

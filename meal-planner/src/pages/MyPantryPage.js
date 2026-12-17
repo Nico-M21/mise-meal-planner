@@ -185,6 +185,7 @@ export function MyPantryPage({ showToast, isLoggedIn }) {
           <div style={{ display: 'flex', gap: 8, marginBottom: 12 }}>
             <input
               className="input"
+              aria-label="Add an ingredient to your pantry"
               placeholder="Type an ingredient..."
               value={newStaple}
               onChange={e => { setNewStaple(e.target.value); setDuplicateWarning(''); }}
@@ -206,7 +207,7 @@ export function MyPantryPage({ showToast, isLoggedIn }) {
                 </div>
               )}
             </div>
-            <button className="btn btn-primary" onClick={() => addStaple(newStaple)} disabled={!newStaple.trim() || detecting}>
+            <button className="btn btn-primary" onClick={() => addStaple(newStaple)} disabled={!newStaple.trim() || detecting} title={!newStaple.trim() ? 'Type an ingredient to enable Add' : detecting ? 'Working out the category…' : undefined}>
               <Plus size={16} />
             </button>
           </div>
@@ -230,7 +231,8 @@ export function MyPantryPage({ showToast, isLoggedIn }) {
               <div style={{ display: 'flex', gap: 8, alignItems: 'center' }}>
                 <input
                   className="input"
-                  placeholder="Search pantry..."
+                  aria-label="Search pantry"
+              placeholder="Search pantry..."
                   value={search}
                   onChange={e => setSearch(e.target.value)}
                   style={{ flex: 1 }}

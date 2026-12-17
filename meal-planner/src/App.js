@@ -79,7 +79,7 @@ export default function App() {
       </nav>
 
       <main className="main-content">
-        {page === 'recipes' && <RecipeBookPage refreshTrigger={recipeRefresh} showToast={showToast} onAddToPlan={handleAddToPlan} isLoggedIn={isLoggedIn} />}
+        {page === 'recipes' && <RecipeBookPage refreshTrigger={recipeRefresh} showToast={showToast} onAddToPlan={handleAddToPlan} isLoggedIn={isLoggedIn} onGoToAdd={() => setPage('add')} />}
         {page === 'planner' && <MealPlannerPage showToast={showToast} pendingRecipe={pendingRecipe} onPendingClear={() => setPendingRecipe(null)} />}
         {page === 'add' && isLoggedIn && <AddRecipePage onSaved={handleRecipeSaved} showToast={showToast} />}
         {page === 'settings' && <MyPantryPage showToast={showToast} isLoggedIn={isLoggedIn} />}

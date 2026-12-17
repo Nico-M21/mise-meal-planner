@@ -181,7 +181,7 @@ export function MealPlannerPage({ showToast, pendingRecipe, onPendingClear }) {
       }
       showToast('Meal plan saved!', 'success');
     } catch {
-      showToast('Could not save plan.', 'error');
+      showToast("Couldn't save the meal plan. Check your connection and press Save again.", 'error');
     }
   }
 
@@ -505,7 +505,7 @@ export function MealPlannerPage({ showToast, pendingRecipe, onPendingClear }) {
                     <button className="btn btn-ghost" onClick={closePicker}>✕</button>
                   </div>
 
-                  <input className="input" placeholder="Search recipes…" value={recipeSearch}
+                  <input className="input" aria-label="Search recipes" placeholder="Search recipes…" value={recipeSearch}
                     onChange={e => setRecipeSearch(e.target.value)} style={{ marginBottom: 12, flexShrink: 0 }} autoFocus />
 
                   <div style={{ overflowY: 'auto', flex: 1 }}>

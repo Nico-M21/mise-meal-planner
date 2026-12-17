@@ -21,6 +21,7 @@ export function AddRecipePage({ onSaved, showToast }) {
   const [showPaste, setShowPaste] = useState(false);
   const [recipe, setRecipe] = useState(null);
   const [saving, setSaving] = useState(false);
+  const [titleError, setTitleError] = useState('');
   const [duplicateRecipe, setDuplicateRecipe] = useState(null);
 
   async function handleUrlExtract() {
@@ -30,7 +31,7 @@ export function AddRecipePage({ onSaved, showToast }) {
       const extracted = await extractRecipeFromUrl(urlInput.trim());
       setRecipe({ ...BLANK_RECIPE, ...extracted, source_url: urlInput.trim() });
     } catch (e) {
-      showToast('Could not extract recipe. Try manual entry.', 'error');
+      showToast("Couldn't read a recipe from that. Check the link, paste the page text instead, or use Type it in.", 'error');
     }
     setLoading(false);
   }
@@ -42,7 +43,7 @@ export function AddRecipePage({ onSaved, showToast }) {
       const extracted = await extractRecipeFromText(pasteText.trim());
       setRecipe({ ...BLANK_RECIPE, ...extracted, source_url: urlInput.trim() });
     } catch (e) {
-      showToast('Could not extract recipe. Try manual entry.', 'error');
+      showToast("Couldn't read a recipe from that. Check the link, paste the page text instead, or use Type it in.", 'error');
     }
     setLoading(false);
   }
@@ -66,7 +67,7 @@ export function AddRecipePage({ onSaved, showToast }) {
       setRecipe({ ...BLANK_RECIPE, ...extracted });
       setLoading(false);
     } catch (err) {
-      showToast('Could not extract recipe from file.', 'error');
+      showToast("Couldn't read a recipe from that file. Try a clearer photo or PDF, or use Type it in.", 'error');
       setLoading(false);
     }
   }
@@ -133,7 +134,7 @@ export function AddRecipePage({ onSaved, showToast }) {
   }
 
   async function saveRecipe(force = false) {
-    if (!recipe.title) { showToast('Recipe needs a title', 'error'); return; }
+    if (!recipe.title.trim()) { setTitleError('Enter a title for the recipe, then press Save Recipe.'); showToast('Add a recipe title to save', 'error'); return; }
     if (!force) {
       const { data: existing } = await supabase
         .from('recipes')
@@ -168,7 +169,7 @@ export function AddRecipePage({ onSaved, showToast }) {
       setPasteText('');
       onSaved();
     } catch (e) {
-      showToast('Failed to save recipe.', 'error');
+      showToast("Couldn't save the recipe. Check your connection and try again. Your edits are still on screen.", 'error');
     }
     setSaving(false);
   }
@@ -210,6 +211,7 @@ export function AddRecipePage({ onSaved, showToast }) {
     return (
       <div>
         <div className="page-header">
+          <p className="step-indicator">Step 1 of 2: Get the recipe</p>
           <h1 className="page-title">Import from Website</h1>
           <p className="page-subtitle">Paste the recipe URL and we'll extract it automatically</p>
         </div>
@@ -221,11 +223,12 @@ export function AddRecipePage({ onSaved, showToast }) {
               onKeyDown={e => e.key === 'Enter' && handleUrlExtract()} />
           </div>
           <div style={{ display: 'flex', gap: 8, marginBottom: 12 }}>
-            <button className="btn btn-primary" onClick={handleUrlExtract} disabled={loading || !urlInput.trim()}>
+            <button className="btn btn-secondary" onClick={() => setMode(null)}>Back</button>
+            <button className="btn btn-primary" onClick={handleUrlExtract} disabled={loading || !urlInput.trim()} title={!urlInput.trim() ? 'Paste a recipe link to enable this button' : undefined}>
               {loading ? <><span className="spinner" /> Extracting...</> : <><ChevronRight size={16} /> Extract Recipe</>}
             </button>
-            <button className="btn btn-secondary" onClick={() => setMode(null)}>Back</button>
           </div>
+          {!urlInput.trim() && <p className="helper-text" style={{ marginTop: -4, marginBottom: 12 }}>Paste a recipe link above to enable Extract Recipe.</p>}
           <button className="btn btn-ghost btn-sm" onClick={() => setShowPaste(!showPaste)} style={{ color: 'var(--ink-faint)', fontSize: '0.82rem' }}>
             {showPaste ? '▲ Hide' : '▼ Site not working? Paste the text instead'}
           </button>
@@ -267,11 +270,12 @@ export function AddRecipePage({ onSaved, showToast }) {
             <textarea className="input" rows={8} placeholder="Paste the page text here..." value={pasteText} onChange={e => setPasteText(e.target.value)} style={{ resize: 'vertical', fontSize: '0.85rem' }} />
           </div>
           <div style={{ display: 'flex', gap: 8 }}>
-            <button className="btn btn-primary" onClick={handlePasteExtract} disabled={loading || !pasteText.trim()}>
+            <button className="btn btn-secondary" onClick={() => setMode(null)}>Back</button>
+            <button className="btn btn-primary" onClick={handlePasteExtract} disabled={loading || !pasteText.trim()} title={!pasteText.trim() ? 'Paste the recipe text to enable this button' : undefined}>
               {loading ? <><span className="spinner" /> Extracting...</> : <><ChevronRight size={16} /> Extract Recipe</>}
             </button>
-            <button className="btn btn-secondary" onClick={() => setMode(null)}>Back</button>
           </div>
+          {!pasteText.trim() && <p className="helper-text">Paste the recipe text above to enable Extract Recipe.</p>}
         </div>
       </div>
     );
@@ -309,6 +313,7 @@ export function AddRecipePage({ onSaved, showToast }) {
     return (
       <div>
         <div className="page-header">
+          {mode !== 'manual' && <p className="step-indicator">Step 2 of 2: Review and save</p>}
           <h1 className="page-title">{mode === 'manual' ? 'New Recipe' : 'Review & Save'}</h1>
           <p className="page-subtitle">{mode !== 'manual' ? 'AI extracted this — check it over before saving' : 'Fill in your recipe details'}</p>
         </div>
@@ -318,7 +323,8 @@ export function AddRecipePage({ onSaved, showToast }) {
             <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 14 }}>
               <div className="form-group" style={{ gridColumn: '1 / -1' }}>
                 <label className="label">Title *</label>
-                <input className="input" value={recipe.title} onChange={e => setRecipe({ ...recipe, title: e.target.value })} />
+                <input className={`input${titleError ? ' has-error' : ''}`} aria-invalid={!!titleError} value={recipe.title} onChange={e => { setRecipe({ ...recipe, title: e.target.value }); setTitleError(''); }} />
+                {titleError && <p className="field-error" role="alert">{titleError}</p>}
               </div>
               <div className="form-group" style={{ gridColumn: '1 / -1' }}>
                 <label className="label">Description</label>
@@ -360,13 +366,13 @@ export function AddRecipePage({ onSaved, showToast }) {
             <div style={{ display: 'flex', flexDirection: 'column', gap: 6 }}>
               {recipe.ingredients.map((ing, i) => (
                 <div key={i} style={{ display: 'grid', gridTemplateColumns: '90px 90px 1fr 110px 28px', gap: 6, alignItems: 'center' }}>
-                  <input className="input" placeholder="1.5" value={ing.amount} onChange={e => updateIngredient(i, 'amount', e.target.value)} style={{ fontSize: '0.88rem' }} />
-                  <input className="input" placeholder="cup" value={ing.unit} onChange={e => updateIngredient(i, 'unit', e.target.value)} style={{ fontSize: '0.88rem' }} />
-                  <input className="input" placeholder="chicken breast" value={ing.name} onChange={e => updateIngredient(i, 'name', e.target.value)} style={{ fontSize: '0.88rem' }} />
-                  <select className="input" value={ing.category} onChange={e => updateIngredient(i, 'category', e.target.value)} style={{ fontSize: '0.82rem' }}>
+                  <input className="input" aria-label={`Ingredient ${i + 1} amount`} placeholder="1.5" value={ing.amount} onChange={e => updateIngredient(i, 'amount', e.target.value)} style={{ fontSize: '0.88rem' }} />
+                  <input className="input" aria-label={`Ingredient ${i + 1} unit`} placeholder="cup" value={ing.unit} onChange={e => updateIngredient(i, 'unit', e.target.value)} style={{ fontSize: '0.88rem' }} />
+                  <input className="input" aria-label={`Ingredient ${i + 1} name`} placeholder="chicken breast" value={ing.name} onChange={e => updateIngredient(i, 'name', e.target.value)} style={{ fontSize: '0.88rem' }} />
+                  <select className="input" aria-label={`Ingredient ${i + 1} category`} value={ing.category} onChange={e => updateIngredient(i, 'category', e.target.value)} style={{ fontSize: '0.82rem' }}>
                     {CATEGORIES.map(c => <option key={c} value={c}>{c}</option>)}
                   </select>
-                  <button onClick={() => removeIngredient(i)} style={{ background: 'none', border: 'none', color: 'var(--ink-faint)', cursor: 'pointer' }}><X size={14} /></button>
+                  <button onClick={() => removeIngredient(i)} aria-label={`Remove ingredient ${i + 1}`} title="Remove ingredient" style={{ background: 'none', border: 'none', color: 'var(--ink-faint)', cursor: 'pointer' }}><X size={14} /></button>
                 </div>
               ))}
             </div>
@@ -381,8 +387,8 @@ export function AddRecipePage({ onSaved, showToast }) {
               {recipe.steps.map((step, i) => (
                 <div key={i} style={{ display: 'flex', gap: 10, alignItems: 'flex-start' }}>
                   <span style={{ color: 'var(--terracotta)', fontWeight: 700, minWidth: 20, paddingTop: 10, fontSize: '0.85rem' }}>{i + 1}.</span>
-                  <textarea className="input" rows={2} value={step.instruction} onChange={e => updateStep(i, e.target.value)} style={{ flex: 1, fontSize: '0.88rem' }} />
-                  <button onClick={() => removeStep(i)} style={{ background: 'none', border: 'none', color: 'var(--ink-faint)', cursor: 'pointer', paddingTop: 10 }}><X size={14} /></button>
+                  <textarea className="input" aria-label={`Step ${i + 1}`} rows={2} value={step.instruction} onChange={e => updateStep(i, e.target.value)} style={{ flex: 1, fontSize: '0.88rem' }} />
+                  <button onClick={() => removeStep(i)} aria-label={`Remove step ${i + 1}`} title="Remove step" style={{ background: 'none', border: 'none', color: 'var(--ink-faint)', cursor: 'pointer', paddingTop: 10 }}><X size={14} /></button>
                 </div>
               ))}
             </div>
@@ -392,10 +398,10 @@ export function AddRecipePage({ onSaved, showToast }) {
           </div>
 
           <div style={{ display: 'flex', gap: 10 }}>
-            <button className="btn btn-primary" onClick={saveRecipe} disabled={saving}>
+            <button className="btn btn-secondary" onClick={() => { setRecipe(null); setMode(null); }}>Cancel</button>
+            <button className="btn btn-primary" onClick={saveRecipe} disabled={saving} title={saving ? 'Saving…' : undefined}>
               {saving ? <span className="spinner" /> : 'Save Recipe'}
             </button>
-            <button className="btn btn-secondary" onClick={() => { setRecipe(null); setMode(null); }}>Cancel</button>
           </div>
         </div>
 

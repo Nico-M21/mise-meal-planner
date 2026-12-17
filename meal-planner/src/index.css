@@ -840,3 +840,12 @@ input, textarea, select {
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after { animation-duration: 0.01ms !important; transition-duration: 0.01ms !important; animation-delay: 0ms !important; }
 }
+
+
+/* ── UX audit additions ── */
+.field-error { color: #C0392B; font-size: 0.8rem; font-weight: 600; margin: 4px 0 0; }
+.input.has-error { border-color: #C0392B; }
+.step-indicator { font-size: 0.78rem; font-weight: 700; letter-spacing: 0.6px; text-transform: uppercase; color: var(--terracotta); margin: 0 0 4px; }
+.helper-text { font-size: 0.8rem; color: var(--ink-faint); margin: 6px 0 0; }
+.readable { max-width: 70ch; }
+.btn:focus-visible, .nav-link:focus-visible { outline: 2px solid var(--terracotta); outline-offset: 2px; }
