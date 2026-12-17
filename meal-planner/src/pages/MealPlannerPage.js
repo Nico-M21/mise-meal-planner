@@ -402,7 +402,7 @@ export function MealPlannerPage({ showToast, pendingRecipe, onPendingClear }) {
 
                 {/* Add button */}
                 <button
-                  onClick={() => { setPickingFor(day); setPickerCuisine('All'); setRecipeSearch(''); setViewingRecipe(null); }}
+                  onClick={() => { setPickingFor(day); setRecipeSearch(''); setViewingRecipe(null); }}
                   style={{ marginTop: 'auto', background: 'none', border: `1px dashed ${isToday ? 'var(--terracotta-light)' : 'var(--border)'}`, borderRadius: 8, padding: '7px 0', cursor: 'pointer', fontSize: '0.8rem', color: isToday ? 'var(--terracotta)' : 'var(--ink-faint)', fontWeight: 500 }}>
                   + Add meal
                 </button>
