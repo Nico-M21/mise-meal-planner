@@ -5,7 +5,6 @@ import { RecipeCard } from '../components/RecipeCard';
 import { RecipeModal } from '../components/RecipeModal';
 import { Toggle } from '../components/Toggle';
 import { Dropdown } from '../components/Dropdown';
-import { useGame } from '../hooks/useGame';
 
 const SORTS = [
   { label: 'By Cuisine', value: 'by-cuisine' },
@@ -55,7 +54,6 @@ async function aiSearch(query, recipes) {
 }
 
 export function RecipeBookPage({ refreshTrigger, showToast, onAddToPlan, isLoggedIn }) {
-  const { award } = useGame();
   const [recipes, setRecipes] = useState([]);
   const [wishlist, setWishlist] = useState(new Set());
   const [loading, setLoading] = useState(true);
@@ -125,11 +123,10 @@ export function RecipeBookPage({ refreshTrigger, showToast, onAddToPlan, isLogge
            !allNames.some(n => DAIRY_EGG_KEYWORDS.some(k => n.includes(k)));
   }
 
-  async function handleRate(id, rating, evt) {
+  async function handleRate(id, rating) {
     await supabase.from('recipes').update({ rating }).eq('id', id);
     setRecipes(prev => prev.map(r => r.id === id ? { ...r, rating } : r));
     showToast('Rating saved', 'success');
-    award('rate', evt, `rate:${id}`);
   }
 
   async function handleDelete(id) {
@@ -141,7 +138,7 @@ export function RecipeBookPage({ refreshTrigger, showToast, onAddToPlan, isLogge
     }
   }
 
-  async function handleWishlist(recipe, evt) {
+  async function handleWishlist(recipe) {
     if (wishlist.has(recipe.id)) {
       await supabase.from('wishlist').delete().eq('recipe_id', recipe.id);
       setWishlist(prev => { const s = new Set(prev); s.delete(recipe.id); return s; });
@@ -150,7 +147,6 @@ export function RecipeBookPage({ refreshTrigger, showToast, onAddToPlan, isLogge
       await supabase.from('wishlist').insert([{ recipe_id: recipe.id, recipe_title: recipe.title }]);
       setWishlist(prev => new Set([...prev, recipe.id]));
       showToast('Saved to wishlist ♥', 'success');
-      award('wish', evt, `wish:${recipe.id}`);
     }
   }
 

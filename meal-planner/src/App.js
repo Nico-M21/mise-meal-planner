@@ -7,7 +7,6 @@ import { MealPlannerPage } from './pages/MealPlannerPage';
 import { MyPantryPage } from './pages/MyPantryPage';
 import { LoginModal } from './components/LoginModal';
 import { useToast, Toast } from './hooks/useToast';
-import { GameProvider, GameHud } from './hooks/useGame';
 
 const NAV_ITEMS = [
   { key: 'recipes', label: 'Recipes', icon: BookOpen },
@@ -52,7 +51,6 @@ export default function App() {
   const visibleNavItems = NAV_ITEMS.filter(item => !item.requiresAuth || isLoggedIn);
 
   return (
-    <GameProvider>
     <div className="app-shell">
       <nav className="nav">
         <div className="nav-logo">
@@ -62,7 +60,6 @@ export default function App() {
             <span>meal planner</span>
           </div>
         </div>
-        <GameHud />
         <div className="nav-links">
           {visibleNavItems.map(({ key, label, icon: Icon }) => (
             <button key={key} className={`nav-link ${page === key ? 'active' : ''}`} onClick={() => setPage(key)}>
@@ -95,6 +92,5 @@ export default function App() {
       {showLogin && <LoginModal onClose={() => setShowLogin(false)} onSuccess={handlePinSuccess} />}
       <Toast toast={toast} />
     </div>
-    </GameProvider>
   );
 }

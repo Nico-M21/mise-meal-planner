@@ -636,7 +636,7 @@ input, textarea, select {
   }
 }
 
-/* ===== GAMIFIED LAYER ===== */
+/* ===== INTERACTIVE CONTROLS (toggles, menus, motion) ===== */
 
 /* Springy press feedback everywhere */
 .btn { transition: transform 0.18s cubic-bezier(0.34, 1.56, 0.64, 1), background 0.15s, box-shadow 0.15s; }
@@ -819,88 +819,8 @@ input, textarea, select {
 .grocery-item { transition: color 0.2s, opacity 0.2s; }
 .grocery-item.checked { opacity: 0.6; }
 
-/* Player HUD in the nav */
-.hud {
-  display: flex;
-  align-items: center;
-  gap: 10px;
-  padding: 5px 12px;
-  background: var(--gold-pale);
-  border: 1px solid #EBD9B4;
-  border-radius: 999px;
-  font-size: 0.78rem;
-  color: var(--ink-light);
-  margin: 0 auto 0 24px;
-}
-.hud-level { display: flex; align-items: baseline; gap: 6px; line-height: 1; }
-.hud-lv { font-weight: 700; color: var(--gold); }
-.hud-title { font-size: 0.72rem; }
-.hud-bar { width: 64px; height: 6px; border-radius: 999px; background: #EBD9B4; overflow: hidden; }
-.hud-fill { height: 100%; border-radius: 999px; background: linear-gradient(90deg, var(--gold), var(--terracotta)); transition: width 0.6s cubic-bezier(0.34, 1.56, 0.64, 1); }
-.hud-streak { display: inline-flex; align-items: center; gap: 2px; font-weight: 700; color: var(--terracotta); }
-.hud-streak svg { animation: flicker 1.6s ease-in-out infinite; transform-origin: 50% 90%; }
-@keyframes flicker {
-  0%, 100% { transform: scale(1) rotate(0); }
-  50% { transform: scale(1.18) rotate(-6deg); }
-}
-
-/* Floating XP + confetti + banner */
-.fx-layer { position: fixed; inset: 0; pointer-events: none; z-index: 1000; overflow: hidden; }
-.fx-xp {
-  position: absolute;
-  font-weight: 700;
-  font-size: 0.95rem;
-  color: var(--gold);
-  white-space: nowrap;
-  text-shadow: 0 1px 0 #fff, 0 2px 8px rgba(201, 147, 58, 0.45);
-  animation: xpFloat 1.1s ease-out forwards;
-}
-@keyframes xpFloat {
-  0% { opacity: 0; transform: translate(-50%, -30%) scale(0.6); }
-  15% { opacity: 1; transform: translate(-50%, -80%) scale(1.2); }
-  100% { opacity: 0; transform: translate(-50%, -260%) scale(1); }
-}
-.fx-confetti {
-  position: absolute;
-  width: 8px;
-  height: 12px;
-  border-radius: 2px;
-  animation: confetti 1.2s cubic-bezier(0.2, 0.7, 0.4, 1) forwards;
-}
-@keyframes confetti {
-  0% { opacity: 1; transform: translate(0, 0) rotate(0); }
-  70% { opacity: 1; }
-  100% { opacity: 0; transform: translate(var(--dx), calc(var(--dy) + 320px)) rotate(var(--rot)); }
-}
-.game-banner {
-  position: fixed;
-  top: 84px;
-  left: 50%;
-  transform: translateX(-50%);
-  z-index: 1001;
-  display: flex;
-  align-items: center;
-  gap: 12px;
-  background: var(--ink);
-  color: #fff;
-  padding: 12px 22px 12px 18px;
-  border-radius: 999px;
-  box-shadow: var(--shadow-lg);
-  animation: bannerIn 0.5s cubic-bezier(0.34, 1.56, 0.64, 1);
-}
-.game-banner svg { color: var(--gold); flex-shrink: 0; }
-.game-banner div { display: flex; flex-direction: column; line-height: 1.25; }
-.game-banner strong { font-size: 0.9rem; }
-.game-banner span { font-size: 0.78rem; opacity: 0.75; }
-@keyframes bannerIn {
-  from { opacity: 0; transform: translate(-50%, -30px) scale(0.8); }
-  to { opacity: 1; transform: translate(-50%, 0) scale(1); }
-}
-
 /* Mobile adjustments for the gamified controls */
 @media (max-width: 640px) {
-  .hud { margin: 0 auto 0 8px; padding: 4px 9px; gap: 6px; }
-  .hud-title, .hud-bar { display: none; }
   .filter-dropdowns .dropdown { flex: 1; }
   .filter-dropdowns .dropdown-trigger { width: 100%; font-size: 15px; }
   .sort-select .dropdown-trigger { width: 100%; font-size: 15px; }
@@ -916,12 +836,7 @@ input, textarea, select {
     white-space: normal;
     text-align: center;
   }
-  .game-banner { top: 64px; max-width: calc(100vw - 24px); }
 }
-@media (max-width: 480px) {
-  .nav-logo > div { display: none; }
-}
-
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after { animation-duration: 0.01ms !important; transition-duration: 0.01ms !important; animation-delay: 0ms !important; }
 }
