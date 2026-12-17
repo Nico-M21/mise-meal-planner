@@ -2,6 +2,7 @@ import React, { useState, useEffect, useMemo } from 'react';
 import { ChevronDown, ChevronUp, ShoppingCart, Bookmark, Eye, ArrowLeft, Shuffle, X } from 'lucide-react';
 import { supabase } from '../lib/supabase';
 import { swapMeal, buildGroceryList } from '../lib/ai';
+import { useGame } from '../hooks/useGame';
 
 const DAYS = ['Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday', 'Sunday'];
 const STORAGE_KEY = 'mise-meal-plan-v1';
@@ -34,6 +35,7 @@ function persistMeals(meals) {
 }
 
 export function MealPlannerPage({ showToast, pendingRecipe, onPendingClear }) {
+  const { award } = useGame();
   const [savedRecipes, setSavedRecipes] = useState([]);
   const [pantryStaples, setPantryStaples] = useState([]);
   const [wishlistRecipes, setWishlistRecipes] = useState([]);
@@ -97,6 +99,7 @@ export function MealPlannerPage({ showToast, pendingRecipe, onPendingClear }) {
   function uid() { return `${Date.now()}-${Math.random().toString(36).slice(2)}`; }
 
   function addMealToDay(recipe, day) {
+    award('plan', null, `plan:${WEEK_DATES[0].toDateString()}:${recipe.id || recipe.title}`);
     setMeals(prev => [...prev, {
       ...recipe,
       day,
@@ -152,7 +155,8 @@ export function MealPlannerPage({ showToast, pendingRecipe, onPendingClear }) {
     setSwapping(null);
   }
 
-  function buildList() {
+  function buildList(evt) {
+    award('grocery', evt, `grocery:${WEEK_DATES[0].toDateString()}`);
     setGroceryList(buildGroceryList(meals, pantryStaples));
     setCheckedItems({});
     setShowGrocery(true);
@@ -162,7 +166,7 @@ export function MealPlannerPage({ showToast, pendingRecipe, onPendingClear }) {
     setCheckedItems(prev => ({ ...prev, [key]: !prev[key] }));
   }
 
-  async function saveMealPlan() {
+  async function saveMealPlan(evt) {
     try {
       const week = new Date().toISOString().split('T')[0];
       // Delete existing rows for this week before inserting to prevent duplicates
@@ -180,12 +184,22 @@ export function MealPlannerPage({ showToast, pendingRecipe, onPendingClear }) {
         );
       }
       showToast('Meal plan saved!', 'success');
+      award('save', evt, `save:${WEEK_DATES[0].toDateString()}`);
     } catch {
       showToast('Could not save plan.', 'error');
     }
   }
 
   const totalMeals = meals.length;
+
+  // Bonus (and confetti) for ticking off every item on the grocery list
+  const groceryTotal = Object.values(groceryList).flat().length;
+  const groceryChecked = Object.values(checkedItems).filter(Boolean).length;
+  useEffect(() => {
+    if (showGrocery && groceryTotal > 0 && groceryChecked === groceryTotal) {
+      award('shopDone', null, `shop:${WEEK_DATES[0].toDateString()}`);
+    }
+  }, [showGrocery, groceryTotal, groceryChecked]); // eslint-disable-line
 
   // ─── GROCERY VIEW ───────────────────────────────────────────────────────────
   if (showGrocery) {

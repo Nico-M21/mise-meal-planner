@@ -16,7 +16,7 @@ export function RecipeCard({ recipe, onRate, onDelete, onView, onWishlist, onAdd
             <Eye size={14} />
           </button>
           {onWishlist && (
-            <button className="btn btn-ghost btn-sm" onClick={() => onWishlist(recipe)} title={isWishlisted ? 'Remove from wishlist' : 'Save to wishlist'}
+            <button className="btn btn-ghost btn-sm" onClick={e => onWishlist(recipe, e)} title={isWishlisted ? 'Remove from wishlist' : 'Save to wishlist'}
               style={{ color: isWishlisted ? 'var(--terracotta)' : undefined }}>
               {isWishlisted ? <BookmarkCheck size={14} /> : <Bookmark size={14} />}
             </button>
@@ -56,7 +56,7 @@ export function RecipeCard({ recipe, onRate, onDelete, onView, onWishlist, onAdd
             <button key={n} className="star"
               onMouseEnter={() => setHoverStar(n)}
               onMouseLeave={() => setHoverStar(0)}
-              onClick={() => onRate(recipe.id, n)}
+              onClick={e => onRate(recipe.id, n, e)}
               style={{ color: n <= (hoverStar || recipe.rating || 0) ? 'var(--gold)' : 'var(--border)' }}>
               ★
             </button>

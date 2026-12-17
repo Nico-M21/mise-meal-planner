@@ -3,6 +3,9 @@ import { Search, Sparkles, X } from 'lucide-react';
 import { supabase } from '../lib/supabase';
 import { RecipeCard } from '../components/RecipeCard';
 import { RecipeModal } from '../components/RecipeModal';
+import { Toggle } from '../components/Toggle';
+import { Dropdown } from '../components/Dropdown';
+import { useGame } from '../hooks/useGame';
 
 const SORTS = [
   { label: 'By Cuisine', value: 'by-cuisine' },
@@ -52,6 +55,7 @@ async function aiSearch(query, recipes) {
 }
 
 export function RecipeBookPage({ refreshTrigger, showToast, onAddToPlan, isLoggedIn }) {
+  const { award } = useGame();
   const [recipes, setRecipes] = useState([]);
   const [wishlist, setWishlist] = useState(new Set());
   const [loading, setLoading] = useState(true);
@@ -121,10 +125,11 @@ export function RecipeBookPage({ refreshTrigger, showToast, onAddToPlan, isLogge
            !allNames.some(n => DAIRY_EGG_KEYWORDS.some(k => n.includes(k)));
   }
 
-  async function handleRate(id, rating) {
+  async function handleRate(id, rating, evt) {
     await supabase.from('recipes').update({ rating }).eq('id', id);
     setRecipes(prev => prev.map(r => r.id === id ? { ...r, rating } : r));
     showToast('Rating saved', 'success');
+    award('rate', evt, `rate:${id}`);
   }
 
   async function handleDelete(id) {
@@ -136,7 +141,7 @@ export function RecipeBookPage({ refreshTrigger, showToast, onAddToPlan, isLogge
     }
   }
 
-  async function handleWishlist(recipe) {
+  async function handleWishlist(recipe, evt) {
     if (wishlist.has(recipe.id)) {
       await supabase.from('wishlist').delete().eq('recipe_id', recipe.id);
       setWishlist(prev => { const s = new Set(prev); s.delete(recipe.id); return s; });
@@ -145,6 +150,7 @@ export function RecipeBookPage({ refreshTrigger, showToast, onAddToPlan, isLogge
       await supabase.from('wishlist').insert([{ recipe_id: recipe.id, recipe_title: recipe.title }]);
       setWishlist(prev => new Set([...prev, recipe.id]));
       showToast('Saved to wishlist ♥', 'success');
+      award('wish', evt, `wish:${recipe.id}`);
     }
   }
 
@@ -231,37 +237,17 @@ if (pantryFilter) filtered = filtered.filter(r => hasAllIngredients(r));
 
         <div className="filter-row" style={{ display: 'flex', gap: 10, marginBottom: 0, flexWrap: 'wrap', alignItems: 'center' }}>
         <div className="filter-dropdowns">
-          <select className="input" value={proteinFilter} onChange={e => setProteinFilter(e.target.value)} style={{ width: 'auto' }}>
-            {PROTEIN_TYPES.map(p => <option key={p.value} value={p.value}>{p.label}</option>)}
-          </select>
+          <Dropdown ariaLabel="Protein filter" value={proteinFilter} options={PROTEIN_TYPES} onChange={setProteinFilter} />
         </div>
         <div className="filter-toggles">
-          <button
-            onClick={() => { setVegetarianFilter(v => !v); setVeganFilter(false); }}
-            className={vegetarianFilter ? 'btn btn-primary btn-sm' : 'btn btn-secondary btn-sm'}
-            style={{ whiteSpace: 'nowrap' }}
-          >
-            Vegetarian
-          </button>
-          <button
-            onClick={() => { setVeganFilter(v => !v); setVegetarianFilter(false); }}
-            className={veganFilter ? 'btn btn-primary btn-sm' : 'btn btn-secondary btn-sm'}
-            style={{ whiteSpace: 'nowrap' }}
-          >
-            Vegan
-          </button>
-          <button
-            onClick={() => setPantryFilter(p => !p)}
-            className={pantryFilter ? 'btn btn-primary btn-sm' : 'btn btn-secondary btn-sm'}
-            style={{ whiteSpace: 'nowrap' }}
-            title="Show only recipes you can make with your pantry"
-          >
-            Ready to cook
-          </button>
+          <Toggle label="Vegetarian" checked={vegetarianFilter}
+            onChange={v => { setVegetarianFilter(v); if (v) setVeganFilter(false); }} />
+          <Toggle label="Vegan" checked={veganFilter}
+            onChange={v => { setVeganFilter(v); if (v) setVegetarianFilter(false); }} />
+          <Toggle label="Ready to cook" checked={pantryFilter} onChange={setPantryFilter}
+            title="Show only recipes you can make with your pantry" />
         </div>
-        <select className="input sort-select" value={sortBy} onChange={e => setSortBy(e.target.value)} style={{ width: 'auto', marginLeft: 'auto' }}>
-          {SORTS.map(s => <option key={s.value} value={s.value}>{s.label}</option>)}
-        </select>
+        <Dropdown className="sort-select" align="right" ariaLabel="Sort recipes" value={sortBy} options={SORTS} onChange={setSortBy} />
         </div>
       </div>
 

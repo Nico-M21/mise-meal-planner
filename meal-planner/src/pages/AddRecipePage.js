@@ -2,6 +2,7 @@ import React, { useState } from 'react';
 import { Link2, Upload, PenLine, ChevronRight, Plus, X } from 'lucide-react';
 import { extractRecipeFromUrl, extractRecipeFromImage, extractRecipeFromPdf, extractRecipeFromText } from '../lib/ai';
 import { supabase } from '../lib/supabase';
+import { useGame } from '../hooks/useGame';
 
 const BLANK_RECIPE = {
   title: '', description: '', prep_time: '', cook_time: '', servings: '', cuisine: '',
@@ -14,6 +15,7 @@ const CATEGORIES = ['Produce', 'Protein', 'Dairy', 'Pantry', 'Frozen', 'Bakery',
 const CUISINES = ['American', 'Mexican', 'Italian', 'Asian', 'Thai', 'Chinese', 'Japanese', 'Indian', 'Mediterranean', 'French', 'Greek', 'Other'];
 
 export function AddRecipePage({ onSaved, showToast }) {
+  const { award } = useGame();
   const [mode, setMode] = useState(null);
   const [loading, setLoading] = useState(false);
   const [urlInput, setUrlInput] = useState('');
@@ -162,6 +164,7 @@ export function AddRecipePage({ onSaved, showToast }) {
       }]);
       if (error) throw error;
       showToast('Recipe saved!', 'success');
+      award('add');
       setRecipe(null);
       setMode(null);
       setUrlInput('');
