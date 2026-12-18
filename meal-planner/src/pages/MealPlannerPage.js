@@ -439,7 +439,7 @@ export function MealPlannerPage({ showToast, pendingRecipe, onPendingClear }) {
 
         return (
           <div className="modal-overlay" onClick={closePicker}>
-            <div className="modal" onClick={e => e.stopPropagation()} style={{ display: 'flex', flexDirection: 'column', maxHeight: '90vh' }}>
+            <div className="modal" onClick={e => e.stopPropagation()} style={{ display: 'flex', flexDirection: 'column', maxHeight: '90svh' }}>
 
               {viewingRecipe ? (
                 /* ── Recipe detail ── */
